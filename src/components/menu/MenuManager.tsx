@@ -94,15 +94,18 @@ export default function MenuManager({ initialButcherData, onSave }: MenuManagerP
                     <CardHeader className="p-4">
                       <div className="flex items-start justify-between">
                         <CardTitle className="text-base">{item.name}</CardTitle>
-                        <Switch
-                          checked={item.available}
-                          onCheckedChange={(checked) =>
-                            handleItemChange(catIndex, itemIndex, 'available', checked)
-                          }
-                          aria-label="Availability"
-                        />
+                        <div className="flex items-center space-x-2">
+                           <Label htmlFor={`available-switch-${catIndex}-${itemIndex}`} className="text-sm">Available</Label>
+                            <Switch
+                            id={`available-switch-${catIndex}-${itemIndex}`}
+                            checked={item.available}
+                            onCheckedChange={(checked) =>
+                                handleItemChange(catIndex, itemIndex, 'available', checked)
+                            }
+                            aria-label="Availability"
+                            />
+                        </div>
                       </div>
-                      <CardDescription>{item.malayalam} ({item.manglish})</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4 p-4 pt-0">
                       <div className="grid grid-cols-2 gap-4">
@@ -115,7 +118,7 @@ export default function MenuManager({ initialButcherData, onSave }: MenuManagerP
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="weight">Weight</SelectItem>
+                                <SelectItem value="weight">Weight (kg)</SelectItem>
                                 <SelectItem value="nos">Nos.</SelectItem>
                             </SelectContent>
                            </Select>
@@ -133,6 +136,7 @@ export default function MenuManager({ initialButcherData, onSave }: MenuManagerP
                                 <SelectItem value="small">Small</SelectItem>
                                 <SelectItem value="medium">Medium</SelectItem>
                                 <SelectItem value="big">Big</SelectItem>
+                                <SelectItem value="-">-</SelectItem>
                             </SelectContent>
                            </Select>
                         </div>
@@ -140,7 +144,7 @@ export default function MenuManager({ initialButcherData, onSave }: MenuManagerP
 
                       {item.unit === 'weight' ? (
                         <div>
-                          <Label htmlFor={`price-${catIndex}-${itemIndex}`}>Price (per kg)</Label>
+                          <Label htmlFor={`price-${catIndex}-${itemIndex}`}>Selling Price (per kg)</Label>
                           <Input
                             id={`price-${catIndex}-${itemIndex}`}
                             type="number"
@@ -148,17 +152,17 @@ export default function MenuManager({ initialButcherData, onSave }: MenuManagerP
                             onChange={(e) =>
                               handleItemChange(catIndex, itemIndex, 'price', parseFloat(e.target.value) || 0)
                             }
-                            placeholder="e.g., 250"
+                            placeholder="e.g., 299"
                           />
                         </div>
                       ) : (
                         <div className="grid grid-cols-3 gap-2">
                              <div>
-                                <Label htmlFor={`min-weight-${catIndex}-${itemIndex}`} className="text-xs">Min Wt</Label>
+                                <Label htmlFor={`min-weight-${catIndex}-${itemIndex}`} className="text-xs">Min Wt(g)</Label>
                                 <Input id={`min-weight-${catIndex}-${itemIndex}`} type="number" placeholder="Min" value={item.nosDetails?.minWeight || ''} onChange={(e) => handleNosChange(catIndex, itemIndex, 'minWeight', e.target.value)} />
                              </div>
                               <div>
-                                <Label htmlFor={`max-weight-${catIndex}-${itemIndex}`} className="text-xs">Max Wt</Label>
+                                <Label htmlFor={`max-weight-${catIndex}-${itemIndex}`} className="text-xs">Max Wt(g)</Label>
                                 <Input id={`max-weight-${catIndex}-${itemIndex}`} type="number" placeholder="Max" value={item.nosDetails?.maxWeight || ''} onChange={(e) => handleNosChange(catIndex, itemIndex, 'maxWeight', e.target.value)} />
                              </div>
                               <div>

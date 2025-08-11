@@ -12,9 +12,6 @@ const OrderItemSchema = z.object({
   name: z.string(),
   quantity: z.string(),
   cutType: z.string(),
-  price: z.number(),
-  preparationWeight: z.number().optional(),
-  finalWeight: z.number().optional(),
 });
 
 const OrderSchema = z.object({
@@ -103,22 +100,34 @@ export async function authenticateButcher(username: string, pass: string): Promi
 // --- Menu Functions ---
 
 export async function getButcherMenu(butcherId: string): Promise<MenuCategory[]> {
-    // Each butcher's menu is in a tab named after their ID.
-    const range = `'${butcherId}'!A2:J`; 
+    const range = `'${butcherId}'!A2:G`;
     const rows = await getSheetData(MENU_SHEET_ID, range);
     if (!rows) return [];
 
-    const items: MenuItem[] = rows.map(row => ({
-        category: row[0],
-        name: row[1],
-        malayalam: row[2] || '',
-        manglish: row[3] || '',
-        price: parseFloat(row[4]) || 0,
-        available: row[5] === 'TRUE',
-        unit: row[6] === 'nos' ? 'nos' : 'weight',
-        size: ['small', 'medium', 'big', 'all'].includes(row[7]) ? row[7] : 'all',
-        nosDetails: row[6] === 'nos' ? { minWeight: parseFloat(row[8]) || 0, maxWeight: parseFloat(row[9]) || 0 } : undefined,
-    }));
+    const items: MenuItem[] = rows.map(row => {
+        const unit = (row[5] || '').toLowerCase() === 'nos' ? 'nos' : 'weight';
+        let nosDetails;
+        if (unit === 'nos' && row[6]) {
+            const [min, max] = row[6].split('-').map(Number);
+            nosDetails = {
+                minWeight: isNaN(min) ? 0 : min,
+                maxWeight: isNaN(max) ? 0 : max,
+            };
+        }
+        
+        const sizeString = (row[2] || 'all').toLowerCase();
+        const size: MenuItem['size'] = ['small', 'medium', 'big', 'all', '-'].includes(sizeString) ? sizeString as MenuItem['size'] : 'all';
+
+        return {
+            name: row[0] || '',
+            category: row[1] || 'Uncategorized',
+            size: size,
+            price: parseFloat(row[4]) || 0, // Selling Price
+            unit: unit,
+            nosDetails: nosDetails,
+            available: true, // Availability is now managed in-app
+        };
+    }).filter(item => item.name); // Filter out empty rows
       
     // Group items by category
     const categories: { [key: string]: MenuItem[] } = {};
@@ -140,8 +149,11 @@ export async function updateButcherMenu(butcherId: string, menu: MenuCategory[])
         console.warn("MENU_SHEET_ID is not set. Skipping menu update.");
         return;
     }
-    console.log(`Updating menu for butcher ${butcherId} in tab '${butcherId}' of Google Sheet.`);
-    console.log(JSON.stringify(menu, null, 2));
+    // This is a placeholder for the actual update logic.
+    // In a real implementation, you would construct the rows and use sheets.spreadsheets.values.update
+    console.log(`Updating menu for butcher ${butcherId} in tab '${butcherId}'.`);
+    const flatItems = menu.flatMap(cat => cat.items.map(item => ({...item, category: cat.name})));
+    console.log("Data to be written:", JSON.stringify(flatItems, null, 2));
 }
 
 
@@ -153,7 +165,9 @@ export async function getOrders(butcherId: string): Promise<Order[]> {
     if (!rows || rows.length === 0) return [];
 
     return rows.map((row, index) => {
-        const orderId = row[0] || (index + 2).toString();
+        const orderId = row[0];
+        if (!orderId) return null; // Skip rows without an order number
+
         const itemNames = (row[1] || '').split(',').map((s: string) => s.trim());
         const quantities = (row[2] || '').split(',').map((s: string) => s.trim());
         const cutTypes = (row[3] || '').split(',').map((s: string) => s.trim());
@@ -162,7 +176,6 @@ export async function getOrders(butcherId: string): Promise<Order[]> {
             name: name,
             quantity: quantities[i] || '',
             cutType: cutTypes[i] || '',
-            price: 0, // Price is not in the new sheet structure
         }));
         
         const statusString = (row[6] || 'new').toLowerCase();
@@ -170,17 +183,23 @@ export async function getOrders(butcherId: string): Promise<Order[]> {
             ? statusString as Order['status']
             : 'new';
 
-        return OrderSchema.parse({
-            id: orderId,
-            butcherId: butcherId,
-            items: items,
-            status: status,
-            preparationWeight: parseFloat(row[4]) || undefined,
-            finalWeight: parseFloat(row[5]) || undefined,
-            createdAt: new Date(), // Using fetch time as creation time
-        });
-    }).filter(order => order.id && (order.status === 'new' || order.status === 'preparing' || order.status === 'accepted' || order.status === 'ready to pickup'));
+        try {
+            return OrderSchema.parse({
+                id: orderId,
+                butcherId: butcherId,
+                items: items,
+                status: status,
+                preparationWeight: parseFloat(row[4]) || undefined,
+                finalWeight: parseFloat(row[5]) || undefined,
+                createdAt: new Date(), // Using fetch time as creation time
+            });
+        } catch (e) {
+            console.error("Failed to parse order:", row, e);
+            return null;
+        }
+    }).filter((order): order is Order => order !== null && (order.status === 'new' || order.status === 'preparing' || order.status === 'accepted' || order.status === 'ready to pickup'));
 }
+
 
 export async function updateOrder(orderId: string, updates: Partial<Order>): Promise<void> {
     if (!ORDERS_SHEET_ID || !updates.butcherId) {
@@ -189,9 +208,9 @@ export async function updateOrder(orderId: string, updates: Partial<Order>): Pro
     }
     const { butcherId } = updates;
     const sheets = getSheetsClient();
-    const range = `'${butcherId}'!A2:A`; // Find row by Order No (ID) in column A
+    const findRange = `'${butcherId}'!A2:A`; // Find row by Order No (ID) in column A
     
-    const rows = await getSheetData(ORDERS_SHEET_ID, range);
+    const rows = await getSheetData(ORDERS_SHEET_ID, findRange);
     if (!rows) {
         throw new Error(`Could not read orders from tab '${butcherId}'.`);
     }
@@ -203,30 +222,30 @@ export async function updateOrder(orderId: string, updates: Partial<Order>): Pro
 
     const rowToUpdate = rowIndex + 2;
 
-    if (updates.status) {
-         await sheets.spreadsheets.values.update({
-            spreadsheetId: ORDERS_SHEET_ID,
-            range: `'${butcherId}'!G${rowToUpdate}`,
-            valueInputOption: 'USER_ENTERED',
-            requestBody: { values: [[updates.status]] }
-        });
-    }
+    const valuesToUpdate: (string | number | undefined)[] = [];
+    const rangesToUpdate: string[] = [];
+
     if (updates.preparationWeight) {
-         await sheets.spreadsheets.values.update({
+        rangesToUpdate.push(`'${butcherId}'!E${rowToUpdate}`);
+        valuesToUpdate.push(updates.preparationWeight);
+    }
+    if (updates.finalWeight) {
+        rangesToUpdate.push(`'${butcherId}'!F${rowToUpdate}`);
+        valuesToUpdate.push(updates.finalWeight);
+    }
+    if (updates.status) {
+         rangesToUpdate.push(`'${butcherId}'!G${rowToUpdate}`);
+         valuesToUpdate.push(updates.status);
+    }
+
+    for (let i = 0; i < rangesToUpdate.length; i++) {
+        await sheets.spreadsheets.values.update({
             spreadsheetId: ORDERS_SHEET_ID,
-            range: `'${butcherId}'!E${rowToUpdate}`,
+            range: rangesToUpdate[i],
             valueInputOption: 'USER_ENTERED',
-            requestBody: { values: [[updates.preparationWeight]] }
+            requestBody: { values: [[valuesToUpdate[i]]] }
         });
     }
-     if (updates.finalWeight) {
-         await sheets.spreadsheets.values.update({
-            spreadsheetId: ORDERS_SHEET_ID,
-            range: `'${butcherId}'!F${rowToUpdate}`,
-            valueInputOption: 'USER_ENTERED',
-            requestBody: { values: [[updates.finalWeight]] }
-        });
-    }
-    
+
     cache.delete(`${ORDERS_SHEET_ID}-'${butcherId}'!A2:G`);
 }

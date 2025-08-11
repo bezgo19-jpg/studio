@@ -1,12 +1,10 @@
 export interface MenuItem {
   name: string;
-  malayalam?: string;
-  manglish?: string;
   category: string;
   price: number;
-  available: boolean;
+  available: boolean; // This will be managed in-app, not from the sheet
   unit: 'weight' | 'nos';
-  size: 'small' | 'medium' | 'big' | 'all';
+  size: 'small' | 'medium' | 'big' | 'all' | '-';
   nosDetails?: {
     minWeight: number;
     maxWeight: number;
@@ -22,7 +20,7 @@ export interface Butcher {
   id: string;
   name: string;
   username: string;
-  password_bcrypt: string; // Storing plain text passwords is a security risk
+  password_bcrypt: string;
   menu: MenuCategory[];
 }
 
@@ -30,9 +28,6 @@ export interface OrderItem {
   name:string;
   quantity: string;
   cutType: string;
-  price: number; // Note: price is no longer in the sheet, will be set to 0
-  preparationWeight?: number;
-  finalWeight?: number;
 }
 export interface Order {
   id: string; // Order No
