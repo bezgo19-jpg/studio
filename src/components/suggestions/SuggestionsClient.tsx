@@ -12,7 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { mockOrders, butchers } from '@/lib/data';
+import { getButcherMenu, getOrders } from '@/services/sheetService';
 import { Lightbulb, Loader } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 
@@ -33,16 +33,11 @@ export default function SuggestionsClient() {
       setSuggestion('');
 
       try {
-        const butcherData = butchers.find((b) => b.id === user.id);
-        const userOrders = mockOrders.filter((o) => o.butcherId === user.id);
-
-        if (!butcherData) {
-          setError('Butcher data not found.');
-          return;
-        }
+        const menu = await getButcherMenu(user.id);
+        const userOrders = await getOrders(user.id);
 
         // Create mock inventory string from available items
-        const butcherInventory = butcherData.menu
+        const butcherInventory = menu
           .flatMap((category) => category.items)
           .filter((item) => item.available)
           .map((item) => `${item.name} - Price: ${item.price}`)

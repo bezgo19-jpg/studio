@@ -10,14 +10,23 @@ import { AuthContext } from '@/context/AuthContext';
 interface OrdersDashboardProps {
   initialOrders: Order[];
   isFishStall: boolean;
+  onUpdateOrder: (orderId: string, updates: Partial<Order>) => Promise<void>;
+  onPoll: () => Promise<void>;
 }
 
 export default function OrdersDashboard({
   initialOrders,
   isFishStall,
+  onUpdateOrder,
+  onPoll,
 }: OrdersDashboardProps) {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const { user } = useContext(AuthContext);
+
+  // Update internal state if initialOrders prop changes
+  useEffect(() => {
+    setOrders(initialOrders);
+  }, [initialOrders]);
 
   const newOrders = useMemo(
     () => orders.filter((order) => order.status === 'new'),
@@ -35,33 +44,25 @@ export default function OrdersDashboard({
   // New order alerts
   const { stopAlerts } = useOrderAlerts(newOrders.length);
 
-  const updateOrderStatus = (
-    orderId: string,
-    status: Order['status'],
-    details?: Partial<Order>
-  ) => {
-    setOrders((prevOrders) =>
-      prevOrders.map((order) =>
-        order.id === orderId ? { ...order, status, ...details, butcherName: user?.name } : order
-      )
-    );
-  };
-
   const handleAccept = (orderId: string, prepWeight?: number) => {
-    if (isFishStall) {
-      updateOrderStatus(orderId, 'preparing', {
-        items: orders.find(o => o.id === orderId)?.items.map(i => ({...i, preparationWeight: prepWeight}))
-      });
-    } else {
-      updateOrderStatus(orderId, 'preparing');
+    const updates: Partial<Order> = {
+      status: 'preparing',
+      butcherName: user?.name,
+    };
+    if (isFishStall && prepWeight) {
+        const order = orders.find(o => o.id === orderId);
+        if (order) {
+           updates.items = order.items.map(i => ({...i, preparationWeight: prepWeight}));
+        }
     }
+    onUpdateOrder(orderId, updates);
      if (newOrders.length - 1 === 0) {
       stopAlerts();
     }
   };
 
   const handleReject = (orderId: string, reason: string) => {
-    updateOrderStatus(orderId, 'rejected', { rejectionReason: reason });
+    onUpdateOrder(orderId, { status: 'rejected', rejectionReason: reason, butcherName: user?.name });
     if (newOrders.length - 1 === 0) {
       stopAlerts();
     }
@@ -80,30 +81,22 @@ export default function OrdersDashboard({
       finalWeight: finalWeight / orderToUpdate.items.length,
     }));
 
-    updateOrderStatus(orderId, 'ready to pickup', {
+    onUpdateOrder(orderId, {
+      status: 'ready to pickup',
       preparationTime: prepTime,
       items: updatedItems,
     });
   };
 
-  // Simulate new orders arriving continuously to test notifications
+  // Poll for new orders from the sheet
   useEffect(() => {
     const interval = setInterval(() => {
-      // In a real app, this is where you would fetch from the Google Sheet
-      console.log('Checking for new orders...');
-      if (initialOrders.length > 0 && Math.random() > 0.5) { // Randomly decide to add a new order
-        const newOrder: Order = {
-          ...initialOrders[0], // Use a base order for structure
-          id: `ORD-NEW-${Math.floor(Math.random() * 1000)}`,
-          status: 'new',
-          createdAt: new Date(),
-        };
-        setOrders((prev) => [newOrder, ...prev]);
-      }
-    }, 15000); // Check every 15 seconds
+        console.log("Polling for new orders...");
+        onPoll();
+    }, 15000); // Poll every 15 seconds
 
     return () => clearInterval(interval);
-  }, [initialOrders]);
+  }, [onPoll]);
 
   return (
     <Tabs defaultValue="new" className="h-full flex flex-col">
