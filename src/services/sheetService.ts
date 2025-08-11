@@ -36,18 +36,18 @@ const OrderSchema = z.object({
   preparationTime: z.number().optional(),
 });
 
-const ButcherSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  username: z.string(),
-  password: z.string(), // We'll fetch the password for comparison
-  menu: z.array(z.any()), // Menu is handled separately
-});
+// Hardcoded butcher credentials
+const butchers: Omit<Butcher, 'menu'>[] = [
+    { id: 'usaj', name: 'Usaj Meat Hub', username: 'usajmeathub', password_bcrypt: 'usaj@123' },
+    { id: 'kak', name: 'KAK Fish Hub', username: 'kakfishhub', password_bcrypt: 'kak@123' },
+    { id: 'ka-sons', name: 'KA Sons Fish Hub', username: 'kasonsfishhub', password_bcrypt: 'kasons@123' },
+    { id: 'alif', name: 'Alif Fish Hub', username: 'aliffishhub', password_bcrypt: 'alif@123' },
+    { id: 'pkd', name: 'PKD Stall', username: 'pkdstall', password_bcrypt: 'pkd@123' },
+];
 
 
 const getAuth = () => {
     return new google.auth.GoogleAuth({
-        // Scopes can be specified either here or provided to the client instance.
         scopes: ['https://www.googleapis.com/auth/spreadsheets'],
     });
 };
@@ -57,18 +57,20 @@ const getSheetsClient = () => {
     return google.sheets({ version: 'v4', auth });
 }
 
-const SHEET_ID = process.env.GOOGLE_SHEET_ID;
+const MENU_SHEET_ID = process.env.MENU_SHEET_ID;
+const ORDERS_SHEET_ID = process.env.ORDERS_SHEET_ID;
 
 // A simple in-memory cache to avoid re-fetching the same data too often.
 const cache = new Map<string, { data: any, timestamp: number }>();
 const CACHE_TTL = 5 * 1000; // 5 seconds
 
-async function getSheetData(range: string) {
-    if (!SHEET_ID) {
-        console.warn("GOOGLE_SHEET_ID is not set. Returning empty data.");
+async function getSheetData(sheetId: string | undefined, range: string) {
+    if (!sheetId) {
+        console.warn(`A Google Sheet ID is not set for range ${range}. Returning empty data.`);
         return [];
     }
-    const cachedEntry = cache.get(range);
+    const cacheKey = `${sheetId}-${range}`;
+    const cachedEntry = cache.get(cacheKey);
     if (cachedEntry && (Date.now() - cachedEntry.timestamp < CACHE_TTL)) {
         return cachedEntry.data;
     }
@@ -76,11 +78,11 @@ async function getSheetData(range: string) {
     const sheets = getSheetsClient();
     try {
         const response = await sheets.spreadsheets.values.get({
-            spreadsheetId: SHEET_ID,
+            spreadsheetId: sheetId,
             range: range,
         });
         const data = response.data.values;
-        cache.set(range, { data, timestamp: Date.now() });
+        cache.set(cacheKey, { data, timestamp: Date.now() });
         return data;
     } catch (error) {
         console.error(`Error fetching sheet data for range ${range}:`, error);
@@ -90,26 +92,15 @@ async function getSheetData(range: string) {
 
 
 // --- Butcher and Auth Functions ---
-
 export async function getButchers(): Promise<Omit<Butcher, 'password_bcrypt' | 'menu'>[]> {
-    if (!SHEET_ID) return [];
-    const rows = await getSheetData('Butchers!A2:D');
-    if (!rows) return [];
-
-    return rows.map(row => ({
-        id: row[0],
-        name: row[1],
-        username: row[2],
-        password: row[3] // This is password_bcrypt in type, but plain here
-    }));
+    return butchers.map(({ password_bcrypt, ...user }) => user);
 }
 
 export async function authenticateButcher(username: string, pass: string): Promise<Butcher | null> {
-    const butchers = await getButchers();
-    const foundUser = butchers.find(b => b.username === username && b.password === pass);
+    const foundUser = butchers.find(b => b.username === username && b.password_bcrypt === pass);
     if (foundUser) {
         // Don't send password to client
-        const { password, ...user } = foundUser;
+        const { password_bcrypt, ...user } = foundUser;
         return user as Butcher;
     }
     return null;
@@ -118,8 +109,7 @@ export async function authenticateButcher(username: string, pass: string): Promi
 // --- Menu Functions ---
 
 export async function getButcherMenu(butcherId: string): Promise<MenuCategory[]> {
-    if (!SHEET_ID) return [];
-    const rows = await getSheetData('MenuItems!A2:I'); // Assuming MenuItems sheet exists
+    const rows = await getSheetData(MENU_SHEET_ID, 'MenuItems!A2:I');
     if (!rows) return [];
 
     const items: MenuItem[] = rows
@@ -152,8 +142,8 @@ export async function getButcherMenu(butcherId: string): Promise<MenuCategory[]>
 }
 
 export async function updateButcherMenu(butcherId: string, menu: MenuCategory[]): Promise<void> {
-    if (!SHEET_ID) {
-        console.warn("GOOGLE_SHEET_ID is not set. Skipping menu update.");
+    if (!MENU_SHEET_ID) {
+        console.warn("MENU_SHEET_ID is not set. Skipping menu update.");
         return;
     }
     // This is a complex operation. A simplified approach:
@@ -171,8 +161,7 @@ export async function updateButcherMenu(butcherId: string, menu: MenuCategory[])
 // --- Order Functions ---
 
 export async function getOrders(butcherId: string): Promise<Order[]> {
-    if (!SHEET_ID) return [];
-    const rows = await getSheetData('Orders!A2:M'); // Assuming Orders sheet exists
+    const rows = await getSheetData(ORDERS_SHEET_ID, 'Orders!A2:M');
     if (!rows) return [];
 
     return rows
@@ -208,11 +197,12 @@ export async function getOrders(butcherId: string): Promise<Order[]> {
 }
 
 export async function updateOrder(orderId: string, updates: Partial<Order>): Promise<void> {
-    if (!SHEET_ID) {
-        throw new Error("GOOGLE_SHEET_ID environment variable not set. Cannot update order.");
+    if (!ORDERS_SHEET_ID) {
+        console.warn("ORDERS_SHEET_ID environment variable not set. Cannot update order.");
+        return;
     }
     const sheets = getSheetsClient();
-    const rows = await getSheetData('Orders!A2:A'); // Get all Order IDs
+    const rows = await getSheetData(ORDERS_SHEET_ID, 'Orders!A2:A'); // Get all Order IDs
     if (!rows) {
         throw new Error("Could not read orders from sheet.");
     }
@@ -228,7 +218,7 @@ export async function updateOrder(orderId: string, updates: Partial<Order>): Pro
     // Here, we just update status and reason, which are in specific columns.
     if (updates.status) {
          await sheets.spreadsheets.values.update({
-            spreadsheetId: SHEET_ID,
+            spreadsheetId: ORDERS_SHEET_ID,
             range: `Orders!I${rowToUpdate}`,
             valueInputOption: 'USER_ENTERED',
             requestBody: {
@@ -238,7 +228,7 @@ export async function updateOrder(orderId: string, updates: Partial<Order>): Pro
     }
     if (updates.rejectionReason) {
          await sheets.spreadsheets.values.update({
-            spreadsheetId: SHEET_ID,
+            spreadsheetId: ORDERS_SHEET_ID,
             range: `Orders!K${rowToUpdate}`,
             valueInputOption: 'USER_ENTERED',
             requestBody: {
@@ -248,7 +238,7 @@ export async function updateOrder(orderId: string, updates: Partial<Order>): Pro
     }
      if (updates.preparationTime) {
          await sheets.spreadsheets.values.update({
-            spreadsheetId: SHEET_ID,
+            spreadsheetId: ORDERS_SHEET_ID,
             range: `Orders!L${rowToUpdate}`,
             valueInputOption: 'USER_ENTERED',
             requestBody: {
@@ -258,7 +248,7 @@ export async function updateOrder(orderId: string, updates: Partial<Order>): Pro
     }
     if (updates.items) {
          await sheets.spreadsheets.values.update({
-            spreadsheetId: SHEET_ID,
+            spreadsheetId: ORDERS_SHEET_ID,
             range: `Orders!G${rowToUpdate}`,
             valueInputOption: 'USER_ENTERED',
             requestBody: {
@@ -268,5 +258,5 @@ export async function updateOrder(orderId: string, updates: Partial<Order>): Pro
     }
     
     // Clear cache for orders so next fetch gets fresh data
-    cache.delete('Orders!A2:M');
+    cache.delete(`${ORDERS_SHEET_ID}-Orders!A2:M`);
 }
