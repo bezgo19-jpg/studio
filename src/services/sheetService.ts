@@ -59,16 +59,15 @@ const getSheetsClient = () => {
 
 const SHEET_ID = process.env.GOOGLE_SHEET_ID;
 
-if (!SHEET_ID) {
-    throw new Error("GOOGLE_SHEET_ID environment variable not set.");
-}
-
-
 // A simple in-memory cache to avoid re-fetching the same data too often.
 const cache = new Map<string, { data: any, timestamp: number }>();
 const CACHE_TTL = 5 * 1000; // 5 seconds
 
 async function getSheetData(range: string) {
+    if (!SHEET_ID) {
+        console.warn("GOOGLE_SHEET_ID is not set. Returning empty data.");
+        return [];
+    }
     const cachedEntry = cache.get(range);
     if (cachedEntry && (Date.now() - cachedEntry.timestamp < CACHE_TTL)) {
         return cachedEntry.data;
@@ -93,6 +92,7 @@ async function getSheetData(range: string) {
 // --- Butcher and Auth Functions ---
 
 export async function getButchers(): Promise<Omit<Butcher, 'password_bcrypt' | 'menu'>[]> {
+    if (!SHEET_ID) return [];
     const rows = await getSheetData('Butchers!A2:D');
     if (!rows) return [];
 
@@ -118,6 +118,7 @@ export async function authenticateButcher(username: string, pass: string): Promi
 // --- Menu Functions ---
 
 export async function getButcherMenu(butcherId: string): Promise<MenuCategory[]> {
+    if (!SHEET_ID) return [];
     const rows = await getSheetData('MenuItems!A2:I'); // Assuming MenuItems sheet exists
     if (!rows) return [];
 
@@ -151,6 +152,10 @@ export async function getButcherMenu(butcherId: string): Promise<MenuCategory[]>
 }
 
 export async function updateButcherMenu(butcherId: string, menu: MenuCategory[]): Promise<void> {
+    if (!SHEET_ID) {
+        console.warn("GOOGLE_SHEET_ID is not set. Skipping menu update.");
+        return;
+    }
     // This is a complex operation. A simplified approach:
     // 1. Read all menu items.
     // 2. Filter out items for the current butcher.
@@ -166,6 +171,7 @@ export async function updateButcherMenu(butcherId: string, menu: MenuCategory[])
 // --- Order Functions ---
 
 export async function getOrders(butcherId: string): Promise<Order[]> {
+    if (!SHEET_ID) return [];
     const rows = await getSheetData('Orders!A2:M'); // Assuming Orders sheet exists
     if (!rows) return [];
 
@@ -202,6 +208,9 @@ export async function getOrders(butcherId: string): Promise<Order[]> {
 }
 
 export async function updateOrder(orderId: string, updates: Partial<Order>): Promise<void> {
+    if (!SHEET_ID) {
+        throw new Error("GOOGLE_SHEET_ID environment variable not set. Cannot update order.");
+    }
     const sheets = getSheetsClient();
     const rows = await getSheetData('Orders!A2:A'); // Get all Order IDs
     if (!rows) {
