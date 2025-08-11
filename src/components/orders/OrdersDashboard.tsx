@@ -86,21 +86,23 @@ export default function OrdersDashboard({
     });
   };
 
-  // Simulate new orders arriving after a delay to test notifications
+  // Simulate new orders arriving continuously to test notifications
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (initialOrders.length > 0) {
+    const interval = setInterval(() => {
+      // In a real app, this is where you would fetch from the Google Sheet
+      console.log('Checking for new orders...');
+      if (initialOrders.length > 0 && Math.random() > 0.5) { // Randomly decide to add a new order
         const newOrder: Order = {
-          ...initialOrders[0],
+          ...initialOrders[0], // Use a base order for structure
           id: `ORD-NEW-${Math.floor(Math.random() * 1000)}`,
           status: 'new',
           createdAt: new Date(),
         };
-        setOrders((prev) => [...prev, newOrder]);
+        setOrders((prev) => [newOrder, ...prev]);
       }
-    }, 30000); // after 30 seconds
+    }, 15000); // Check every 15 seconds
 
-    return () => clearTimeout(timer);
+    return () => clearInterval(interval);
   }, [initialOrders]);
 
   return (
