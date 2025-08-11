@@ -1,0 +1,117 @@
+'use client';
+
+import { useState, useMemo, useEffect } from 'react';
+import type { Order } from '@/lib/types';
+import { OrderColumn } from './OrderColumn';
+import { useOrderAlerts } from '@/lib/hooks';
+
+interface OrdersDashboardProps {
+  initialOrders: Order[];
+}
+
+export default function OrdersDashboard({
+  initialOrders,
+}: OrdersDashboardProps) {
+  const [orders, setOrders] = useState<Order[]>(initialOrders);
+
+  const newOrders = useMemo(
+    () => orders.filter((order) => order.status === 'new'),
+    [orders]
+  );
+  const preparingOrders = useMemo(
+    () => orders.filter((order) => order.status === 'preparing'),
+    [orders]
+  );
+  const preparedOrders = useMemo(
+    () => orders.filter((order) => order.status === 'prepared'),
+    [orders]
+  );
+
+  // New order alerts
+  const { stopAlerts } = useOrderAlerts(newOrders.length);
+
+  const updateOrderStatus = (
+    orderId: string,
+    status: Order['status'],
+    details?: Partial<Order>
+  ) => {
+    setOrders((prevOrders) =>
+      prevOrders.map((order) =>
+        order.id === orderId ? { ...order, status, ...details } : order
+      )
+    );
+  };
+
+  const handleAccept = (orderId: string) => {
+    updateOrderStatus(orderId, 'preparing', {
+      createdAt: new Date(),
+    });
+    if (newOrders.length - 1 === 0) {
+      stopAlerts();
+    }
+  };
+
+  const handleReject = (orderId: string, reason: string) => {
+    updateOrderStatus(orderId, 'rejected', { rejectionReason: reason });
+    if (newOrders.length - 1 === 0) {
+      stopAlerts();
+    }
+  };
+
+  const handlePrepared = (orderId: string, finalWeight: number) => {
+    const orderToUpdate = orders.find(order => order.id === orderId);
+    if (!orderToUpdate) return;
+    
+    const prepTime = (new Date().getTime() - new Date(orderToUpdate.createdAt).getTime()) / 1000;
+    
+    // In a real app, you'd send this final weight to the backend.
+    // For now, we'll just update the item in the order.
+    const updatedItems = orderToUpdate.items.map(item => ({...item, finalWeight: finalWeight / orderToUpdate.items.length}));
+
+    updateOrderStatus(orderId, 'prepared', { preparationTime: prepTime, items: updatedItems });
+  };
+  
+    // Simulate new orders arriving after a delay to test notifications
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if(initialOrders.length > 0) {
+                const newOrder : Order = {
+                    ...initialOrders[0],
+                    id: `ORD-NEW-${Math.floor(Math.random() * 1000)}`,
+                    status: 'new',
+                    createdAt: new Date(),
+                }
+                setOrders(prev => [...prev, newOrder]);
+            }
+        }, 30000); // after 30 seconds
+
+        return () => clearTimeout(timer);
+    }, [initialOrders]);
+
+
+  return (
+    <div className="grid h-full grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <OrderColumn
+        title="New Orders"
+        orders={newOrders}
+        onAccept={handleAccept}
+        onReject={handleReject}
+        onPrepared={handlePrepared}
+      />
+      <OrderColumn
+        title="Preparing"
+        orders={preparingOrders}
+        onAccept={handleAccept}
+        onReject={handleReject}
+        onPrepared={handlePrepared}
+      />
+      <OrderColumn
+        title="Prepared"
+        orders={preparedOrders}
+        onAccept={handleAccept}
+        onReject={handleReject}
+        onPrepared={handlePrepared}
+      />
+    </div>
+  );
+}
