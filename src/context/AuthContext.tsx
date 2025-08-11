@@ -3,13 +3,13 @@
 import { createContext, useState, useEffect, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import type { Butcher } from '@/lib/types';
-import { butchers } from '@/lib/data';
+import { butchers, checkCredentials } from '@/lib/data';
 
 interface AuthContextType {
   isAuthenticated: boolean;
   user: Butcher | null;
   loading: boolean;
-  login: (butcherId: string) => void;
+  login: (username: string, pass: string) => boolean;
   logout: () => void;
 }
 
@@ -17,7 +17,7 @@ export const AuthContext = createContext<AuthContextType>({
   isAuthenticated: false,
   user: null,
   loading: true,
-  login: () => {},
+  login: () => false,
   logout: () => {},
 });
 
@@ -66,13 +66,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, [handleAuth]);
   
 
-  const login = (butcherId: string) => {
-    const foundUser = butchers.find((b) => b.id === butcherId);
+  const login = (username: string, pass: string): boolean => {
+    const foundUser = checkCredentials(username, pass);
     if (foundUser) {
-      localStorage.setItem('butcherId', butcherId);
+      localStorage.setItem('butcherId', foundUser.id);
       setUser(foundUser);
       router.push('/orders');
+      return true;
     }
+    return false;
   };
 
   const logout = () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext } from 'react';
+import { useContext, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AuthContext } from '@/context/AuthContext';
 import {
@@ -11,29 +11,29 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { butchers } from '@/lib/data';
 import { Utensils } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 export default function LoginPage() {
   const { login } = useContext(AuthContext);
   const router = useRouter();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const { toast } = useToast();
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const butcherId = formData.get('butcherId') as string;
-    if (butcherId) {
-      login(butcherId);
+    const loggedIn = login(username, password);
+    if (loggedIn) {
       router.push('/orders');
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Login Failed',
+        description: 'Invalid username or password.',
+      });
     }
   };
 
@@ -50,25 +50,21 @@ export default function LoginPage() {
           </div>
           <CardTitle className="text-2xl font-headline">Butcher POS</CardTitle>
           <CardDescription>
-            Welcome back! Please select your shop to continue.
+            Welcome back! Please enter your credentials to continue.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="butcherId">Shop Name</Label>
-              <Select name="butcherId" required>
-                <SelectTrigger id="butcherId" className="w-full">
-                  <SelectValue placeholder="Select your shop" />
-                </SelectTrigger>
-                <SelectContent>
-                  {butchers.map((butcher) => (
-                    <SelectItem key={butcher.id} value={butcher.id}>
-                      {butcher.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="username">Login ID</Label>
+              <Input
+                id="username"
+                type="text"
+                placeholder="Enter your login ID"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
@@ -76,7 +72,8 @@ export default function LoginPage() {
                 id="password"
                 type="password"
                 placeholder="********"
-                defaultValue="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 required
               />
             </div>

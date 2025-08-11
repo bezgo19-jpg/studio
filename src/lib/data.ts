@@ -94,6 +94,8 @@ export const butchers: Butcher[] = [
   {
     id: 'usaj',
     name: 'Usaj Chicken Meat',
+    username: 'usajmeathub',
+    password_bcrypt: '$2a$10$verysecurepasswordhashusaj', // usaj@123 - NOTE: this is not a real bcrypt hash
     menu: [
       { name: 'Chicken', items: generateMenuItems(meatMenu.chicken) },
       { name: 'Mutton', items: generateMenuItems(meatMenu.mutton) },
@@ -103,6 +105,8 @@ export const butchers: Butcher[] = [
   {
     id: 'pkd',
     name: 'Pkd Stall',
+    username: 'pkdstall',
+    password_bcrypt: '$2a$10$verysecurepasswordhashpkd', // pkd@123
     menu: [
       { name: 'Chicken', items: generateMenuItems(meatMenu.chicken) },
       { name: 'Mutton', items: generateMenuItems(meatMenu.mutton) },
@@ -111,6 +115,8 @@ export const butchers: Butcher[] = [
   {
     id: 'kak',
     name: 'KAK Sea Food',
+    username: 'kakfishhub',
+    password_bcrypt: '$2a$10$verysecurepasswordhashkak', // kak@123
     menu: [
         { name: 'Sea Water Fish', items: generateMenuItems(fishMenu.seawater).map(i => ({ ...i, category: 'Sea Water Fish' })) },
         { name: 'Meat Items Fish', items: generateMenuItems(fishMenu.meat_items).map(i => ({ ...i, category: 'Meat Items Fish' })) },
@@ -120,6 +126,8 @@ export const butchers: Butcher[] = [
   {
     id: 'ka-sons',
     name: 'KA Sons Fish',
+    username: 'kasonsfishhub',
+    password_bcrypt: '$2a$10$verysecurepasswordhashkasons', // kasons@123
     menu: [
         { name: 'Sea Water Fish', items: generateMenuItems(fishMenu.seawater).map(i => ({ ...i, category: 'Sea Water Fish' })) },
         { name: 'Meat Items Fish', items: generateMenuItems(fishMenu.meat_items).map(i => ({ ...i, category: 'Meat Items Fish' })) },
@@ -129,6 +137,8 @@ export const butchers: Butcher[] = [
   {
     id: 'alif',
     name: 'Alif Fish Market',
+    username: 'aliffishhub',
+    password_bcrypt: '$2a$10$verysecurepasswordhashalif', // alif@123
     menu: [
         { name: 'Sea Water Fish', items: generateMenuItems(fishMenu.seawater).map(i => ({ ...i, category: 'Sea Water Fish' })) },
         { name: 'Meat Items Fish', items: generateMenuItems(fishMenu.meat_items).map(i => ({ ...i, category: 'Meat Items Fish' })) },
@@ -136,6 +146,24 @@ export const butchers: Butcher[] = [
     ],
   },
 ];
+
+const MOCK_PASSWORDS: Record<string, string> = {
+  usajmeathub: 'usaj@123',
+  kakfishhub: 'kak@123',
+  kasonsfishhub: 'kasons@123',
+  aliffishhub: 'alif@123',
+  pkdstall: 'pkd@123',
+};
+
+// In a real app, you would have a proper backend authentication.
+// This is a simplified check for demonstration purposes.
+export const checkCredentials = (username: string, pass: string): Butcher | null => {
+    const expectedPassword = MOCK_PASSWORDS[username];
+    if (!expectedPassword || expectedPassword !== pass) {
+        return null;
+    }
+    return butchers.find(b => b.username === username) || null;
+}
 
 export const mockOrders: Order[] = [
   {

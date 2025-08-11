@@ -21,6 +21,8 @@ export interface MenuCategory {
 export interface Butcher {
   id: string;
   name: string;
+  username: string;
+  password_bcrypt: string; // Storing plain text passwords is a security risk
   menu: MenuCategory[];
 }
 
