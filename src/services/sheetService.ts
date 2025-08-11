@@ -4,12 +4,11 @@
 'use server';
 
 import { google } from 'googleapis';
-import type { Butcher, Order, MenuItem, MenuCategory } from '@/lib/types';
+import type { Butcher, Order, MenuItem, MenuCategory, OrderItem } from '@/lib/types';
 import { z } from 'zod';
 
 // Zod schemas for validation
 const OrderItemSchema = z.object({
-  id: z.string(),
   name: z.string(),
   quantity: z.string(),
   cutType: z.string(),
@@ -20,20 +19,15 @@ const OrderItemSchema = z.object({
 
 const OrderSchema = z.object({
   id: z.string(),
-  customer: z.object({
-    name: z.string(),
-    phone: z.string(),
-    address: z.string(),
-    mapLink: z.string(),
-  }),
   butcherId: z.string(),
   butcherName: z.string().optional(),
   items: z.array(OrderItemSchema),
-  totalPrice: z.number(),
   status: z.enum(['new', 'accepted', 'preparing', 'prepared', 'rejected', 'ready to pickup']),
   rejectionReason: z.string().optional(),
   createdAt: z.date(),
   preparationTime: z.number().optional(),
+  finalWeight: z.number().optional(),
+  preparationWeight: z.number().optional(),
 });
 
 // Hardcoded butcher credentials
@@ -115,7 +109,6 @@ export async function getButcherMenu(butcherId: string): Promise<MenuCategory[]>
     if (!rows) return [];
 
     const items: MenuItem[] = rows.map(row => ({
-        // ButcherID column (A) is no longer needed since we fetch from a dedicated tab.
         category: row[0],
         name: row[1],
         malayalam: row[2] || '',
@@ -147,52 +140,46 @@ export async function updateButcherMenu(butcherId: string, menu: MenuCategory[])
         console.warn("MENU_SHEET_ID is not set. Skipping menu update.");
         return;
     }
-    // This is a complex operation. A simplified approach:
-    // 1. Read all menu items.
-    // 2. Filter out items for the current butcher.
-    // 3. Append the updated items.
-    // 4. Clear the sheet range for that butcher and write the new data.
-    // For this example, we'll just log the action. A full implementation would be much more involved.
     console.log(`Updating menu for butcher ${butcherId} in tab '${butcherId}' of Google Sheet.`);
     console.log(JSON.stringify(menu, null, 2));
-    // In a real implementation, you would use sheets.spreadsheets.values.update or .batchUpdate
 }
 
 
 // --- Order Functions ---
 
 export async function getOrders(butcherId: string): Promise<Order[]> {
-    // Each butcher's orders are in a tab named after their ID.
-    const range = `'${butcherId}'!A2:L`;
+    const range = `'${butcherId}'!A2:G`;
     const rows = await getSheetData(ORDERS_SHEET_ID, range);
-    if (!rows) return [];
+    if (!rows || rows.length === 0) return [];
 
-    return rows.map(row => {
-            let items = [];
-            try {
-                items = JSON.parse(row[5]); 
-            } catch {
-                items = [{id: 'parse-err', name: 'Invalid Item Data', quantity: 'N/A', cutType: 'N/A', price: 0}];
-            }
+    return rows.map((row, index) => {
+        const orderId = row[0] || (index + 2).toString();
+        const itemNames = (row[1] || '').split(',').map((s: string) => s.trim());
+        const quantities = (row[2] || '').split(',').map((s: string) => s.trim());
+        const cutTypes = (row[3] || '').split(',').map((s: string) => s.trim());
+        
+        const items: OrderItem[] = itemNames.map((name, i) => ({
+            name: name,
+            quantity: quantities[i] || '',
+            cutType: cutTypes[i] || '',
+            price: 0, // Price is not in the new sheet structure
+        }));
+        
+        const statusString = (row[6] || 'new').toLowerCase();
+        const status: Order['status'] = ['new', 'accepted', 'preparing', 'prepared', 'rejected', 'ready to pickup'].includes(statusString) 
+            ? statusString as Order['status']
+            : 'new';
 
-            return OrderSchema.parse({
-                id: row[0],
-                customer: {
-                    name: row[1],
-                    phone: row[2],
-                    address: row[3],
-                    mapLink: 'https://maps.google.com', // Placeholder
-                },
-                butcherId: butcherId, // Set butcherId from the function parameter
-                butcherName: row[4] || '',
-                items: items,
-                totalPrice: parseFloat(row[6]) || 0,
-                status: row[7] || 'new',
-                createdAt: new Date(row[8]),
-                rejectionReason: row[9] || '',
-                preparationTime: parseFloat(row[10]) || undefined,
-            })
+        return OrderSchema.parse({
+            id: orderId,
+            butcherId: butcherId,
+            items: items,
+            status: status,
+            preparationWeight: parseFloat(row[4]) || undefined,
+            finalWeight: parseFloat(row[5]) || undefined,
+            createdAt: new Date(), // Using fetch time as creation time
         });
+    }).filter(order => order.id && (order.status === 'new' || order.status === 'preparing' || order.status === 'accepted' || order.status === 'ready to pickup'));
 }
 
 export async function updateOrder(orderId: string, updates: Partial<Order>): Promise<void> {
@@ -202,8 +189,9 @@ export async function updateOrder(orderId: string, updates: Partial<Order>): Pro
     }
     const { butcherId } = updates;
     const sheets = getSheetsClient();
-    const range = `'${butcherId}'!A2:A`;
-    const rows = await getSheetData(ORDERS_SHEET_ID, range); // Get all Order IDs from the butcher's tab
+    const range = `'${butcherId}'!A2:A`; // Find row by Order No (ID) in column A
+    
+    const rows = await getSheetData(ORDERS_SHEET_ID, range);
     if (!rows) {
         throw new Error(`Could not read orders from tab '${butcherId}'.`);
     }
@@ -213,42 +201,32 @@ export async function updateOrder(orderId: string, updates: Partial<Order>): Pro
         throw new Error(`Order with ID ${orderId} not found in tab '${butcherId}'.`);
     }
 
-    const rowToUpdate = rowIndex + 2; // +1 for 0-indexing, +1 for header row
+    const rowToUpdate = rowIndex + 2;
 
-    // These columns are shifted because butcherId is no longer in the sheet itself.
     if (updates.status) {
          await sheets.spreadsheets.values.update({
             spreadsheetId: ORDERS_SHEET_ID,
-            range: `'${butcherId}'!H${rowToUpdate}`,
+            range: `'${butcherId}'!G${rowToUpdate}`,
             valueInputOption: 'USER_ENTERED',
             requestBody: { values: [[updates.status]] }
         });
     }
-    if (updates.rejectionReason) {
+    if (updates.preparationWeight) {
          await sheets.spreadsheets.values.update({
             spreadsheetId: ORDERS_SHEET_ID,
-            range: `'${butcherId}'!J${rowToUpdate}`,
+            range: `'${butcherId}'!E${rowToUpdate}`,
             valueInputOption: 'USER_ENTERED',
-            requestBody: { values: [[updates.rejectionReason]] }
+            requestBody: { values: [[updates.preparationWeight]] }
         });
     }
-     if (updates.preparationTime) {
-         await sheets.spreadsheets.values.update({
-            spreadsheetId: ORDERS_SHEET_ID,
-            range: `'${butcherId}'!K${rowToUpdate}`,
-            valueInputOption: 'USER_ENTERED',
-            requestBody: { values: [[updates.preparationTime]] }
-        });
-    }
-    if (updates.items) {
+     if (updates.finalWeight) {
          await sheets.spreadsheets.values.update({
             spreadsheetId: ORDERS_SHEET_ID,
             range: `'${butcherId}'!F${rowToUpdate}`,
             valueInputOption: 'USER_ENTERED',
-            requestBody: { values: [[JSON.stringify(updates.items)]] }
+            requestBody: { values: [[updates.finalWeight]] }
         });
     }
     
-    // Clear cache for this specific butcher's orders
-    cache.delete(`${ORDERS_SHEET_ID}-'${butcherId}'!A2:L`);
+    cache.delete(`${ORDERS_SHEET_ID}-'${butcherId}'!A2:G`);
 }

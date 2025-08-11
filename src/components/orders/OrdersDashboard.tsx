@@ -50,10 +50,10 @@ export default function OrdersDashboard({
       butcherName: user?.name,
     };
     if (isFishStall && prepWeight) {
-        const order = orders.find(o => o.id === orderId);
-        if (order) {
-           updates.items = order.items.map(i => ({...i, preparationWeight: prepWeight}));
-        }
+        updates.preparationWeight = prepWeight;
+        updates.status = 'preparing'; // Fish stalls go to preparing after weight
+    } else {
+        updates.status = 'preparing'; // Meat stalls go directly to preparing
     }
     onUpdateOrder(orderId, updates);
      if (newOrders.length - 1 === 0) {
@@ -76,15 +76,10 @@ export default function OrdersDashboard({
       (new Date().getTime() - new Date(orderToUpdate.createdAt).getTime()) /
       1000;
 
-    const updatedItems = orderToUpdate.items.map((item) => ({
-      ...item,
-      finalWeight: finalWeight / orderToUpdate.items.length,
-    }));
-
     onUpdateOrder(orderId, {
       status: 'ready to pickup',
       preparationTime: prepTime,
-      items: updatedItems,
+      finalWeight: finalWeight,
     });
   };
 

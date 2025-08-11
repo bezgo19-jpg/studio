@@ -15,26 +15,14 @@ import {
   Clock,
   Check,
   X,
-  User,
-  Phone,
-  MapPin,
-  ExternalLink,
   Weight,
   PackageCheck,
-  Info,
 } from 'lucide-react';
 import { RejectDialog } from './RejectDialog';
 import { FinalWeightDialog } from './FinalWeightDialog';
 import { PrepWeightDialog } from './PrepWeightDialog';
 import { Badge } from '@/components/ui/badge';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+
 
 interface OrderCardProps {
   order: Order;
@@ -145,7 +133,7 @@ export function OrderCard({
     <Card className="flex flex-col">
       <CardHeader>
         <CardTitle className="flex items-center justify-between text-base font-bold">
-          <span>Order #{order.id.split('-')[1]}</span>
+          <span>Order #{order.id}</span>
           {getStatusBadge(order.status)}
         </CardTitle>
       </CardHeader>
@@ -153,62 +141,18 @@ export function OrderCard({
         <div className="space-y-2">
           {order.items.map((item, index) => (
             <div key={index} className="flex justify-between text-sm">
-              <span className="font-medium">
-                {item.name}{' '}
-                <span className="text-muted-foreground">
-                  ({item.quantity}, {item.cutType})
-                </span>
+              <span className="font-medium flex-1 truncate pr-2">
+                {item.name}
               </span>
-              <span className="font-mono">₹{item.price.toFixed(2)}</span>
+              <span className="text-muted-foreground text-right">
+                  {item.quantity} ({item.cutType})
+              </span>
             </div>
           ))}
         </div>
-        <Separator />
-        <div className="flex justify-between text-base font-bold">
-          <span>Total</span>
-          <span className="font-mono">₹{order.totalPrice.toFixed(2)}</span>
-        </div>
       </CardContent>
-      <CardFooter className="flex justify-between gap-2 bg-muted/50 p-3">
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon">
-              <Info className="h-4 w-4" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent>
-            <SheetHeader>
-              <SheetTitle>Customer Details</SheetTitle>
-              <SheetDescription>
-                Contact and address information for Order #{order.id.split('-')[1]}.
-              </SheetDescription>
-            </SheetHeader>
-            <div className="space-y-4 py-4">
-              <div className="flex items-center gap-3">
-                <User className="h-5 w-5 text-muted-foreground" />
-                <span className="font-medium">{order.customer.name}</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <Phone className="h-5 w-5 text-muted-foreground" />
-                <a href={`tel:${order.customer.phone}`} className="text-primary hover:underline">
-                    {order.customer.phone}
-                </a>
-              </div>
-              <div className="flex items-start gap-3">
-                <MapPin className="h-5 w-5 text-muted-foreground shrink-0 mt-1" />
-                <div>
-                    <p>{order.customer.address}</p>
-                    <a href={order.customer.mapLink} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-sm flex items-center gap-1 mt-1">
-                        View on Map <ExternalLink className="h-4 w-4"/>
-                    </a>
-                </div>
-              </div>
-            </div>
-          </SheetContent>
-        </Sheet>
-        <div className="flex flex-1 justify-end gap-2">
-            {renderActionButtons()}
-        </div>
+      <CardFooter className="flex justify-end gap-2 bg-muted/50 p-3">
+        {renderActionButtons()}
       </CardFooter>
     </Card>
   );

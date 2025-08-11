@@ -42,15 +42,11 @@ const chartConfig = {
 
 export default function AnalyticsDashboard({ orders }: AnalyticsDashboardProps) {
   const completedOrders = useMemo(
-    () => orders.filter((order) => order.status === 'prepared'),
+    () => orders.filter((order) => order.status === 'prepared' || order.status === 'ready to pickup'),
     [orders]
   );
 
   const stats = useMemo(() => {
-    const totalRevenue = completedOrders.reduce(
-      (acc, order) => acc + order.totalPrice,
-      0
-    );
     const totalOrdersCompleted = completedOrders.length;
     const totalRejected = orders.filter(o => o.status === 'rejected').length;
     const totalPreparationTime = completedOrders.reduce(
@@ -61,7 +57,7 @@ export default function AnalyticsDashboard({ orders }: AnalyticsDashboardProps) 
       totalOrdersCompleted > 0 ? totalPreparationTime / totalOrdersCompleted : 0;
 
     return {
-      totalRevenue,
+      totalRevenue: 0, // Revenue is no longer tracked
       totalOrdersCompleted,
       totalRejected,
       averagePreparationTime,
@@ -70,8 +66,8 @@ export default function AnalyticsDashboard({ orders }: AnalyticsDashboardProps) 
 
   const chartData = useMemo(() => {
     return completedOrders.map(order => ({
-        name: `Order ${order.id.split('-')[1]}`,
-        revenue: order.totalPrice,
+        name: `Order ${order.id}`,
+        revenue: 0, // Revenue is no longer tracked
     })).slice(0, 10); // show last 10 orders
   }, [completedOrders]);
 
@@ -81,8 +77,9 @@ export default function AnalyticsDashboard({ orders }: AnalyticsDashboardProps) 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Revenue"
-          value={`₹${stats.totalRevenue.toFixed(2)}`}
+          value={`₹--`}
           icon={DollarSign}
+          description="Revenue tracking removed"
         />
         <StatCard
           title="Orders Completed"
@@ -104,21 +101,13 @@ export default function AnalyticsDashboard({ orders }: AnalyticsDashboardProps) 
       <div className="grid gap-6 lg:grid-cols-2">
          <Card>
           <CardHeader>
-            <CardTitle>Revenue per Order</CardTitle>
+            <CardTitle>Orders Overview</CardTitle>
             <CardDescription>Recent completed orders</CardDescription>
           </CardHeader>
           <CardContent>
-             <ChartContainer config={chartConfig} className="h-[300px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="name" />
-                        <YAxis />
-                        <ChartTooltip content={<ChartTooltipContent />} />
-                        <Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} />
-                    </BarChart>
-                </ResponsiveContainer>
-            </ChartContainer>
+             <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+                <p>Chart disabled as revenue is not tracked.</p>
+             </div>
           </CardContent>
         </Card>
 
@@ -131,22 +120,22 @@ export default function AnalyticsDashboard({ orders }: AnalyticsDashboardProps) 
                 <Table>
                     <TableHeader>
                     <TableRow>
-                        <TableHead>Order ID</TableHead>
+                        <TableHead>Order No</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Time</TableHead>
-                        <TableHead className="text-right">Revenue</TableHead>
+                        <TableHead className="text-right">Prep Time</TableHead>
                     </TableRow>
                     </TableHeader>
                     <TableBody>
                     {orders.map((order) => (
                         <TableRow key={order.id}>
-                        <TableCell className="font-medium font-code">#{order.id.split('-')[1]}</TableCell>
+                        <TableCell className="font-medium font-code">#{order.id}</TableCell>
                         <TableCell>
-                            <Badge variant={order.status === 'prepared' ? 'default' : 'destructive'}>{order.status}</Badge>
+                            <Badge variant={order.status === 'prepared' || order.status === 'ready to pickup' ? 'default' : 'destructive'}>{order.status}</Badge>
                         </TableCell>
                         <TableCell>{format(order.createdAt, 'p')}</TableCell>
                         <TableCell className="text-right font-mono">
-                            {order.status === 'prepared' ? `₹${order.totalPrice.toFixed(2)}` : 'N/A'}
+                            {order.preparationTime ? `${order.preparationTime.toFixed(0)}s` : 'N/A'}
                         </TableCell>
                         </TableRow>
                     ))}

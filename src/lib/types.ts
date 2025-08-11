@@ -27,28 +27,22 @@ export interface Butcher {
 }
 
 export interface OrderItem {
-  id: string;
   name:string;
   quantity: string;
   cutType: string;
-  price: number;
+  price: number; // Note: price is no longer in the sheet, will be set to 0
   preparationWeight?: number;
   finalWeight?: number;
 }
 export interface Order {
-  id: string;
-  customer: {
-    name: string;
-    phone: string;
-    address: string;
-    mapLink: string;
-  };
+  id: string; // Order No
   butcherId: string;
   butcherName?: string;
   items: OrderItem[];
-  totalPrice: number;
   status: 'new' | 'accepted' | 'preparing' | 'prepared' | 'rejected' | 'ready to pickup';
+  createdAt: Date; // This will be the time of fetch, as it's not in the sheet.
   rejectionReason?: string;
-  createdAt: Date;
   preparationTime?: number; // in seconds
+  finalWeight?: number;
+  preparationWeight?: number;
 }
