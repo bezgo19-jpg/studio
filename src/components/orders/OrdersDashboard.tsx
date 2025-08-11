@@ -1,29 +1,34 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useContext } from 'react';
 import type { Order } from '@/lib/types';
 import { OrderColumn } from './OrderColumn';
 import { useOrderAlerts } from '@/lib/hooks';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AuthContext } from '@/context/AuthContext';
 
 interface OrdersDashboardProps {
   initialOrders: Order[];
+  isFishStall: boolean;
 }
 
 export default function OrdersDashboard({
   initialOrders,
+  isFishStall,
 }: OrdersDashboardProps) {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const { user } = useContext(AuthContext);
 
   const newOrders = useMemo(
     () => orders.filter((order) => order.status === 'new'),
     [orders]
   );
   const preparingOrders = useMemo(
-    () => orders.filter((order) => order.status === 'preparing'),
+    () => orders.filter((order) => order.status === 'preparing' || order.status === 'accepted'),
     [orders]
   );
   const preparedOrders = useMemo(
-    () => orders.filter((order) => order.status === 'prepared'),
+    () => orders.filter((order) => ['prepared', 'ready to pickup'].includes(order.status)),
     [orders]
   );
 
@@ -37,16 +42,20 @@ export default function OrdersDashboard({
   ) => {
     setOrders((prevOrders) =>
       prevOrders.map((order) =>
-        order.id === orderId ? { ...order, status, ...details } : order
+        order.id === orderId ? { ...order, status, ...details, butcherName: user?.name } : order
       )
     );
   };
 
-  const handleAccept = (orderId: string) => {
-    updateOrderStatus(orderId, 'preparing', {
-      createdAt: new Date(),
-    });
-    if (newOrders.length - 1 === 0) {
+  const handleAccept = (orderId: string, prepWeight?: number) => {
+    if (isFishStall) {
+      updateOrderStatus(orderId, 'preparing', {
+        items: orders.find(o => o.id === orderId)?.items.map(i => ({...i, preparationWeight: prepWeight}))
+      });
+    } else {
+      updateOrderStatus(orderId, 'preparing');
+    }
+     if (newOrders.length - 1 === 0) {
       stopAlerts();
     }
   };
@@ -59,59 +68,78 @@ export default function OrdersDashboard({
   };
 
   const handlePrepared = (orderId: string, finalWeight: number) => {
-    const orderToUpdate = orders.find(order => order.id === orderId);
+    const orderToUpdate = orders.find((order) => order.id === orderId);
     if (!orderToUpdate) return;
-    
-    const prepTime = (new Date().getTime() - new Date(orderToUpdate.createdAt).getTime()) / 1000;
-    
-    // In a real app, you'd send this final weight to the backend.
-    // For now, we'll just update the item in the order.
-    const updatedItems = orderToUpdate.items.map(item => ({...item, finalWeight: finalWeight / orderToUpdate.items.length}));
 
-    updateOrderStatus(orderId, 'prepared', { preparationTime: prepTime, items: updatedItems });
+    const prepTime =
+      (new Date().getTime() - new Date(orderToUpdate.createdAt).getTime()) /
+      1000;
+
+    const updatedItems = orderToUpdate.items.map((item) => ({
+      ...item,
+      finalWeight: finalWeight / orderToUpdate.items.length,
+    }));
+
+    updateOrderStatus(orderId, 'ready to pickup', {
+      preparationTime: prepTime,
+      items: updatedItems,
+    });
   };
-  
-    // Simulate new orders arriving after a delay to test notifications
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            if(initialOrders.length > 0) {
-                const newOrder : Order = {
-                    ...initialOrders[0],
-                    id: `ORD-NEW-${Math.floor(Math.random() * 1000)}`,
-                    status: 'new',
-                    createdAt: new Date(),
-                }
-                setOrders(prev => [...prev, newOrder]);
-            }
-        }, 30000); // after 30 seconds
 
-        return () => clearTimeout(timer);
-    }, [initialOrders]);
+  // Simulate new orders arriving after a delay to test notifications
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (initialOrders.length > 0) {
+        const newOrder: Order = {
+          ...initialOrders[0],
+          id: `ORD-NEW-${Math.floor(Math.random() * 1000)}`,
+          status: 'new',
+          createdAt: new Date(),
+        };
+        setOrders((prev) => [...prev, newOrder]);
+      }
+    }, 30000); // after 30 seconds
 
+    return () => clearTimeout(timer);
+  }, [initialOrders]);
 
   return (
-    <div className="grid h-full grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-      <OrderColumn
-        title="New Orders"
-        orders={newOrders}
-        onAccept={handleAccept}
-        onReject={handleReject}
-        onPrepared={handlePrepared}
-      />
-      <OrderColumn
-        title="Preparing"
-        orders={preparingOrders}
-        onAccept={handleAccept}
-        onReject={handleReject}
-        onPrepared={handlePrepared}
-      />
-      <OrderColumn
-        title="Prepared"
-        orders={preparedOrders}
-        onAccept={handleAccept}
-        onReject={handleReject}
-        onPrepared={handlePrepared}
-      />
-    </div>
+    <Tabs defaultValue="new" className="h-full flex flex-col">
+      <TabsList className="w-full">
+        <TabsTrigger value="new" className="w-full">New Orders ({newOrders.length})</TabsTrigger>
+        <TabsTrigger value="preparing" className="w-full">Preparing ({preparingOrders.length})</TabsTrigger>
+        <TabsTrigger value="prepared" className="w-full">Completed ({preparedOrders.length})</TabsTrigger>
+      </TabsList>
+      <TabsContent value="new" className="flex-1 overflow-y-auto">
+        <OrderColumn
+          title="New Orders"
+          orders={newOrders}
+          onAccept={handleAccept}
+          onReject={handleReject}
+          onPrepared={handlePrepared}
+          isFishStall={isFishStall}
+        />
+      </TabsContent>
+      <TabsContent value="preparing" className="flex-1 overflow-y-auto">
+        <OrderColumn
+          title="Preparing"
+          orders={preparingOrders}
+          onAccept={handleAccept}
+          onReject={handleReject}
+          onPrepared={handlePrepared}
+          isFishStall={isFishStall}
+        />
+      </TabsContent>
+      <TabsContent value="prepared" className="flex-1 overflow-y-auto">
+        <OrderColumn
+          title="Prepared"
+          orders={preparedOrders}
+          onAccept={handleAccept}
+          onReject={handleReject}
+          onPrepared={handlePrepared}
+          isFishStall={isFishStall}
+        />
+      </TabsContent>
+    </Tabs>
   );
 }

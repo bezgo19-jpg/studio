@@ -22,16 +22,19 @@ interface FinalWeightDialogProps {
 
 export function FinalWeightDialog({ children, onConfirm }: FinalWeightDialogProps) {
   const [weight, setWeight] = useState('');
+  const [open, setOpen] = useState(false);
 
   const handleConfirm = () => {
     const finalWeight = parseFloat(weight);
     if (!isNaN(finalWeight) && finalWeight > 0) {
       onConfirm(finalWeight);
+      setOpen(false); // Close dialog on confirm
+      setWeight(''); // Reset state
     }
   };
 
   return (
-    <AlertDialog>
+    <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -52,7 +55,7 @@ export function FinalWeightDialog({ children, onConfirm }: FinalWeightDialogProp
             />
         </div>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel onClick={() => setWeight('')}>Cancel</AlertDialogCancel>
           <AlertDialogAction onClick={handleConfirm} disabled={!weight || parseFloat(weight) <= 0}>
             Submit and Complete Order
           </AlertDialogAction>

@@ -1,49 +1,43 @@
 'use client';
 import type { Order } from '@/lib/types';
 import { OrderCard } from './OrderCard';
-import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface OrderColumnProps {
   title: string;
   orders: Order[];
-  onAccept: (orderId: string) => void;
+  onAccept: (orderId: string, prepWeight?: number) => void;
   onReject: (orderId: string, reason: string) => void;
   onPrepared: (orderId: string, finalWeight: number) => void;
+  isFishStall: boolean;
 }
 
 export function OrderColumn({
-  title,
   orders,
   onAccept,
   onReject,
   onPrepared,
+  isFishStall,
 }: OrderColumnProps) {
   return (
-    <div className="flex h-full flex-col rounded-lg bg-card shadow-sm">
-      <div className="border-b p-4">
-        <h2 className="font-headline text-lg font-semibold">
-          {title} ({orders.length})
-        </h2>
-      </div>
-      <ScrollArea className="flex-1">
-        <div className="space-y-4 p-4">
-          {orders.length > 0 ? (
-            orders.map((order) => (
-              <OrderCard
+    <div className="space-y-4 p-1">
+      {orders.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {orders.map((order) => (
+            <OrderCard
                 key={order.id}
                 order={order}
                 onAccept={onAccept}
                 onReject={onReject}
                 onPrepared={onPrepared}
-              />
-            ))
-          ) : (
-            <div className="flex h-40 items-center justify-center rounded-md border-2 border-dashed text-sm text-muted-foreground">
-              <p>No orders in this column.</p>
-            </div>
-          )}
+                isFishStall={isFishStall}
+            />
+            ))}
         </div>
-      </ScrollArea>
+      ) : (
+        <div className="flex h-40 items-center justify-center rounded-md border-2 border-dashed text-sm text-muted-foreground mt-4">
+          <p>No orders in this column.</p>
+        </div>
+      )}
     </div>
   );
 }

@@ -30,5 +30,7 @@ export default function OrdersPage() {
     );
   }
 
-  return <OrdersDashboard initialOrders={orders} />;
+  const isFishStall = ['kak', 'ka-sons', 'alif'].includes(user.id);
+
+  return <OrdersDashboard initialOrders={orders} isFishStall={isFishStall} />;
 }

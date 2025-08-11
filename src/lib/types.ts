@@ -32,6 +32,7 @@ export interface OrderItem {
   quantity: string;
   cutType: string;
   price: number;
+  preparationWeight?: number;
   finalWeight?: number;
 }
 export interface Order {
@@ -43,9 +44,10 @@ export interface Order {
     mapLink: string;
   };
   butcherId: string;
+  butcherName?: string;
   items: OrderItem[];
   totalPrice: number;
-  status: 'new' | 'preparing' | 'prepared' | 'rejected';
+  status: 'new' | 'accepted' | 'preparing' | 'prepared' | 'rejected' | 'ready to pickup';
   rejectionReason?: string;
   createdAt: Date;
   preparationTime?: number; // in seconds
