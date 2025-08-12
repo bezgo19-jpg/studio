@@ -1,0 +1,584 @@
+module.exports = {
+
+"[externals]/next/dist/compiled/next-server/app-page-turbo.runtime.dev.js [external] (next/dist/compiled/next-server/app-page-turbo.runtime.dev.js, cjs)": (function(__turbopack_context__) {
+
+var { g: global, __dirname, m: module, e: exports } = __turbopack_context__;
+{
+const mod = __turbopack_context__.x("next/dist/compiled/next-server/app-page-turbo.runtime.dev.js", () => require("next/dist/compiled/next-server/app-page-turbo.runtime.dev.js"));
+
+module.exports = mod;
+}}),
+"[project]/src/hooks/use-toast.ts [app-ssr] (ecmascript)": ((__turbopack_context__) => {
+"use strict";
+
+var { g: global, __dirname } = __turbopack_context__;
+{
+__turbopack_context__.s({
+    "reducer": (()=>reducer),
+    "toast": (()=>toast),
+    "useToast": (()=>useToast)
+});
+// Inspired by react-hot-toast library
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/server/route-modules/app-page/vendored/ssr/react.js [app-ssr] (ecmascript)");
+"use client";
+;
+const TOAST_LIMIT = 1;
+const TOAST_REMOVE_DELAY = 1000000;
+const actionTypes = {
+    ADD_TOAST: "ADD_TOAST",
+    UPDATE_TOAST: "UPDATE_TOAST",
+    DISMISS_TOAST: "DISMISS_TOAST",
+    REMOVE_TOAST: "REMOVE_TOAST"
+};
+let count = 0;
+function genId() {
+    count = (count + 1) % Number.MAX_SAFE_INTEGER;
+    return count.toString();
+}
+const toastTimeouts = new Map();
+const addToRemoveQueue = (toastId)=>{
+    if (toastTimeouts.has(toastId)) {
+        return;
+    }
+    const timeout = setTimeout(()=>{
+        toastTimeouts.delete(toastId);
+        dispatch({
+            type: "REMOVE_TOAST",
+            toastId: toastId
+        });
+    }, TOAST_REMOVE_DELAY);
+    toastTimeouts.set(toastId, timeout);
+};
+const reducer = (state, action)=>{
+    switch(action.type){
+        case "ADD_TOAST":
+            return {
+                ...state,
+                toasts: [
+                    action.toast,
+                    ...state.toasts
+                ].slice(0, TOAST_LIMIT)
+            };
+        case "UPDATE_TOAST":
+            return {
+                ...state,
+                toasts: state.toasts.map((t)=>t.id === action.toast.id ? {
+                        ...t,
+                        ...action.toast
+                    } : t)
+            };
+        case "DISMISS_TOAST":
+            {
+                const { toastId } = action;
+                // ! Side effects ! - This could be extracted into a dismissToast() action,
+                // but I'll keep it here for simplicity
+                if (toastId) {
+                    addToRemoveQueue(toastId);
+                } else {
+                    state.toasts.forEach((toast)=>{
+                        addToRemoveQueue(toast.id);
+                    });
+                }
+                return {
+                    ...state,
+                    toasts: state.toasts.map((t)=>t.id === toastId || toastId === undefined ? {
+                            ...t,
+                            open: false
+                        } : t)
+                };
+            }
+        case "REMOVE_TOAST":
+            if (action.toastId === undefined) {
+                return {
+                    ...state,
+                    toasts: []
+                };
+            }
+            return {
+                ...state,
+                toasts: state.toasts.filter((t)=>t.id !== action.toastId)
+            };
+    }
+};
+const listeners = [];
+let memoryState = {
+    toasts: []
+};
+function dispatch(action) {
+    memoryState = reducer(memoryState, action);
+    listeners.forEach((listener)=>{
+        listener(memoryState);
+    });
+}
+function toast({ ...props }) {
+    const id = genId();
+    const update = (props)=>dispatch({
+            type: "UPDATE_TOAST",
+            toast: {
+                ...props,
+                id
+            }
+        });
+    const dismiss = ()=>dispatch({
+            type: "DISMISS_TOAST",
+            toastId: id
+        });
+    dispatch({
+        type: "ADD_TOAST",
+        toast: {
+            ...props,
+            id,
+            open: true,
+            onOpenChange: (open)=>{
+                if (!open) dismiss();
+            }
+        }
+    });
+    return {
+        id: id,
+        dismiss,
+        update
+    };
+}
+function useToast() {
+    const [state, setState] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useState"])(memoryState);
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
+        listeners.push(setState);
+        return ()=>{
+            const index = listeners.indexOf(setState);
+            if (index > -1) {
+                listeners.splice(index, 1);
+            }
+        };
+    }, [
+        state
+    ]);
+    return {
+        ...state,
+        toast,
+        dismiss: (toastId)=>dispatch({
+                type: "DISMISS_TOAST",
+                toastId
+            })
+    };
+}
+;
+}}),
+"[project]/src/lib/utils.ts [app-ssr] (ecmascript)": ((__turbopack_context__) => {
+"use strict";
+
+var { g: global, __dirname } = __turbopack_context__;
+{
+__turbopack_context__.s({
+    "cn": (()=>cn)
+});
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$clsx$2f$dist$2f$clsx$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/clsx/dist/clsx.mjs [app-ssr] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$tailwind$2d$merge$2f$dist$2f$bundle$2d$mjs$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/tailwind-merge/dist/bundle-mjs.mjs [app-ssr] (ecmascript)");
+;
+;
+function cn(...inputs) {
+    return (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$tailwind$2d$merge$2f$dist$2f$bundle$2d$mjs$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["twMerge"])((0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$clsx$2f$dist$2f$clsx$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["clsx"])(inputs));
+}
+}}),
+"[project]/src/components/ui/toast.tsx [app-ssr] (ecmascript)": ((__turbopack_context__) => {
+"use strict";
+
+var { g: global, __dirname } = __turbopack_context__;
+{
+__turbopack_context__.s({
+    "Toast": (()=>Toast),
+    "ToastAction": (()=>ToastAction),
+    "ToastClose": (()=>ToastClose),
+    "ToastDescription": (()=>ToastDescription),
+    "ToastProvider": (()=>ToastProvider),
+    "ToastTitle": (()=>ToastTitle),
+    "ToastViewport": (()=>ToastViewport)
+});
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/server/route-modules/app-page/vendored/ssr/react-jsx-dev-runtime.js [app-ssr] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/server/route-modules/app-page/vendored/ssr/react.js [app-ssr] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$radix$2d$ui$2f$react$2d$toast$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/@radix-ui/react-toast/dist/index.mjs [app-ssr] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$class$2d$variance$2d$authority$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/class-variance-authority/dist/index.mjs [app-ssr] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$x$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__$3c$export__default__as__X$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/x.js [app-ssr] (ecmascript) <export default as X>");
+var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$utils$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/lib/utils.ts [app-ssr] (ecmascript)");
+"use client";
+;
+;
+;
+;
+;
+;
+const ToastProvider = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$radix$2d$ui$2f$react$2d$toast$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["Provider"];
+const ToastViewport = /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["forwardRef"])(({ className, ...props }, ref)=>/*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$radix$2d$ui$2f$react$2d$toast$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["Viewport"], {
+        ref: ref,
+        className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$utils$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["cn"])("fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-w-[420px]", className),
+        ...props
+    }, void 0, false, {
+        fileName: "[project]/src/components/ui/toast.tsx",
+        lineNumber: 16,
+        columnNumber: 3
+    }, this));
+ToastViewport.displayName = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$radix$2d$ui$2f$react$2d$toast$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["Viewport"].displayName;
+const toastVariants = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$class$2d$variance$2d$authority$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["cva"])("group pointer-events-auto relative flex w-full items-center justify-between space-x-4 overflow-hidden rounded-md border p-6 pr-8 shadow-lg transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full", {
+    variants: {
+        variant: {
+            default: "border bg-background text-foreground",
+            destructive: "destructive group border-destructive bg-destructive text-destructive-foreground"
+        }
+    },
+    defaultVariants: {
+        variant: "default"
+    }
+});
+const Toast = /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["forwardRef"])(({ className, variant, ...props }, ref)=>{
+    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$radix$2d$ui$2f$react$2d$toast$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["Root"], {
+        ref: ref,
+        className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$utils$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["cn"])(toastVariants({
+            variant
+        }), className),
+        ...props
+    }, void 0, false, {
+        fileName: "[project]/src/components/ui/toast.tsx",
+        lineNumber: 49,
+        columnNumber: 5
+    }, this);
+});
+Toast.displayName = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$radix$2d$ui$2f$react$2d$toast$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["Root"].displayName;
+const ToastAction = /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["forwardRef"])(({ className, ...props }, ref)=>/*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$radix$2d$ui$2f$react$2d$toast$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["Action"], {
+        ref: ref,
+        className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$utils$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["cn"])("inline-flex h-8 shrink-0 items-center justify-center rounded-md border bg-transparent px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 group-[.destructive]:border-muted/40 group-[.destructive]:hover:border-destructive/30 group-[.destructive]:hover:bg-destructive group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive", className),
+        ...props
+    }, void 0, false, {
+        fileName: "[project]/src/components/ui/toast.tsx",
+        lineNumber: 62,
+        columnNumber: 3
+    }, this));
+ToastAction.displayName = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$radix$2d$ui$2f$react$2d$toast$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["Action"].displayName;
+const ToastClose = /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["forwardRef"])(({ className, ...props }, ref)=>/*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$radix$2d$ui$2f$react$2d$toast$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["Close"], {
+        ref: ref,
+        className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$utils$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["cn"])("absolute right-2 top-2 rounded-md p-1 text-foreground/50 opacity-0 transition-opacity hover:text-foreground focus:opacity-100 focus:outline-none focus:ring-2 group-hover:opacity-100 group-[.destructive]:text-red-300 group-[.destructive]:hover:text-red-50 group-[.destructive]:focus:ring-red-400 group-[.destructive]:focus:ring-offset-red-600", className),
+        "toast-close": "",
+        ...props,
+        children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$x$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__$3c$export__default__as__X$3e$__["X"], {
+            className: "h-4 w-4"
+        }, void 0, false, {
+            fileName: "[project]/src/components/ui/toast.tsx",
+            lineNumber: 86,
+            columnNumber: 5
+        }, this)
+    }, void 0, false, {
+        fileName: "[project]/src/components/ui/toast.tsx",
+        lineNumber: 77,
+        columnNumber: 3
+    }, this));
+ToastClose.displayName = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$radix$2d$ui$2f$react$2d$toast$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["Close"].displayName;
+const ToastTitle = /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["forwardRef"])(({ className, ...props }, ref)=>/*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$radix$2d$ui$2f$react$2d$toast$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["Title"], {
+        ref: ref,
+        className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$utils$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["cn"])("text-sm font-semibold", className),
+        ...props
+    }, void 0, false, {
+        fileName: "[project]/src/components/ui/toast.tsx",
+        lineNumber: 95,
+        columnNumber: 3
+    }, this));
+ToastTitle.displayName = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$radix$2d$ui$2f$react$2d$toast$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["Title"].displayName;
+const ToastDescription = /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["forwardRef"])(({ className, ...props }, ref)=>/*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$radix$2d$ui$2f$react$2d$toast$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["Description"], {
+        ref: ref,
+        className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$utils$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["cn"])("text-sm opacity-90", className),
+        ...props
+    }, void 0, false, {
+        fileName: "[project]/src/components/ui/toast.tsx",
+        lineNumber: 107,
+        columnNumber: 3
+    }, this));
+ToastDescription.displayName = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$radix$2d$ui$2f$react$2d$toast$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["Description"].displayName;
+;
+}}),
+"[project]/src/components/ui/toaster.tsx [app-ssr] (ecmascript)": ((__turbopack_context__) => {
+"use strict";
+
+var { g: global, __dirname } = __turbopack_context__;
+{
+__turbopack_context__.s({
+    "Toaster": (()=>Toaster)
+});
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/server/route-modules/app-page/vendored/ssr/react-jsx-dev-runtime.js [app-ssr] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$hooks$2f$use$2d$toast$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/hooks/use-toast.ts [app-ssr] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$ui$2f$toast$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/components/ui/toast.tsx [app-ssr] (ecmascript)");
+"use client";
+;
+;
+;
+function Toaster() {
+    const { toasts } = (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$hooks$2f$use$2d$toast$2e$ts__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useToast"])();
+    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$ui$2f$toast$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["ToastProvider"], {
+        children: [
+            toasts.map(function({ id, title, description, action, ...props }) {
+                return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$ui$2f$toast$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["Toast"], {
+                    ...props,
+                    children: [
+                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                            className: "grid gap-1",
+                            children: [
+                                title && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$ui$2f$toast$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["ToastTitle"], {
+                                    children: title
+                                }, void 0, false, {
+                                    fileName: "[project]/src/components/ui/toaster.tsx",
+                                    lineNumber: 22,
+                                    columnNumber: 25
+                                }, this),
+                                description && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$ui$2f$toast$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["ToastDescription"], {
+                                    children: description
+                                }, void 0, false, {
+                                    fileName: "[project]/src/components/ui/toaster.tsx",
+                                    lineNumber: 24,
+                                    columnNumber: 17
+                                }, this)
+                            ]
+                        }, void 0, true, {
+                            fileName: "[project]/src/components/ui/toaster.tsx",
+                            lineNumber: 21,
+                            columnNumber: 13
+                        }, this),
+                        action,
+                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$ui$2f$toast$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["ToastClose"], {}, void 0, false, {
+                            fileName: "[project]/src/components/ui/toaster.tsx",
+                            lineNumber: 28,
+                            columnNumber: 13
+                        }, this)
+                    ]
+                }, id, true, {
+                    fileName: "[project]/src/components/ui/toaster.tsx",
+                    lineNumber: 20,
+                    columnNumber: 11
+                }, this);
+            }),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$ui$2f$toast$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["ToastViewport"], {}, void 0, false, {
+                fileName: "[project]/src/components/ui/toaster.tsx",
+                lineNumber: 32,
+                columnNumber: 7
+            }, this)
+        ]
+    }, void 0, true, {
+        fileName: "[project]/src/components/ui/toaster.tsx",
+        lineNumber: 17,
+        columnNumber: 5
+    }, this);
+}
+}}),
+"[externals]/next/dist/server/app-render/action-async-storage.external.js [external] (next/dist/server/app-render/action-async-storage.external.js, cjs)": (function(__turbopack_context__) {
+
+var { g: global, __dirname, m: module, e: exports } = __turbopack_context__;
+{
+const mod = __turbopack_context__.x("next/dist/server/app-render/action-async-storage.external.js", () => require("next/dist/server/app-render/action-async-storage.external.js"));
+
+module.exports = mod;
+}}),
+"[externals]/next/dist/server/app-render/work-unit-async-storage.external.js [external] (next/dist/server/app-render/work-unit-async-storage.external.js, cjs)": (function(__turbopack_context__) {
+
+var { g: global, __dirname, m: module, e: exports } = __turbopack_context__;
+{
+const mod = __turbopack_context__.x("next/dist/server/app-render/work-unit-async-storage.external.js", () => require("next/dist/server/app-render/work-unit-async-storage.external.js"));
+
+module.exports = mod;
+}}),
+"[externals]/next/dist/server/app-render/work-async-storage.external.js [external] (next/dist/server/app-render/work-async-storage.external.js, cjs)": (function(__turbopack_context__) {
+
+var { g: global, __dirname, m: module, e: exports } = __turbopack_context__;
+{
+const mod = __turbopack_context__.x("next/dist/server/app-render/work-async-storage.external.js", () => require("next/dist/server/app-render/work-async-storage.external.js"));
+
+module.exports = mod;
+}}),
+"[project]/src/services/data:bacce9 [app-ssr] (ecmascript) <text/javascript>": ((__turbopack_context__) => {
+"use strict";
+
+var { g: global, __dirname } = __turbopack_context__;
+{
+/* __next_internal_action_entry_do_not_use__ [{"600fad5bbfbf94c2f7bf8906537eba112c063b3595":"authenticateButcher"},"src/services/sheetService.ts",""] */ __turbopack_context__.s({
+    "authenticateButcher": (()=>authenticateButcher)
+});
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$build$2f$webpack$2f$loaders$2f$next$2d$flight$2d$loader$2f$action$2d$client$2d$wrapper$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/build/webpack/loaders/next-flight-loader/action-client-wrapper.js [app-ssr] (ecmascript)");
+"use turbopack no side effects";
+;
+var authenticateButcher = /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$build$2f$webpack$2f$loaders$2f$next$2d$flight$2d$loader$2f$action$2d$client$2d$wrapper$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["createServerReference"])("600fad5bbfbf94c2f7bf8906537eba112c063b3595", __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$build$2f$webpack$2f$loaders$2f$next$2d$flight$2d$loader$2f$action$2d$client$2d$wrapper$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["callServer"], void 0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$build$2f$webpack$2f$loaders$2f$next$2d$flight$2d$loader$2f$action$2d$client$2d$wrapper$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["findSourceMapURL"], "authenticateButcher"); //# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4vc2hlZXRTZXJ2aWNlLnRzIl0sInNvdXJjZXNDb250ZW50IjpbIi8vIElNUE9SVEFOVDogVGhpcyBmaWxlIHNob3VsZCBiZSB1c2VkIG9uIHRoZSBzZXJ2ZXItc2lkZSwgZm9yIGV4YW1wbGUgaW4gTmV4dC5qcyBBUEkgcm91dGVzIG9yIGBnZXRTZXJ2ZXJTaWRlUHJvcHNgLlxuLy8gSXQgdXNlcyBBcHBsaWNhdGlvbiBEZWZhdWx0IENyZWRlbnRpYWxzIGZvciBhdXRoZW50aWNhdGlvbiBhbmQgc2hvdWxkIG5vdCBiZSBleHBvc2VkIHRvIHRoZSBjbGllbnQuXG5cbid1c2Ugc2VydmVyJztcblxuaW1wb3J0IHsgZ29vZ2xlIH0gZnJvbSAnZ29vZ2xlYXBpcyc7XG5pbXBvcnQgdHlwZSB7IEJ1dGNoZXIsIE9yZGVyLCBNZW51SXRlbSwgTWVudUNhdGVnb3J5IH0gZnJvbSAnQC9saWIvdHlwZXMnO1xuaW1wb3J0IHsgeiB9IGZyb20gJ3pvZCc7XG5cbi8vIFpvZCBzY2hlbWFzIGZvciB2YWxpZGF0aW9uXG5jb25zdCBPcmRlckl0ZW1TY2hlbWEgPSB6Lm9iamVjdCh7XG4gIGlkOiB6LnN0cmluZygpLFxuICBuYW1lOiB6LnN0cmluZygpLFxuICBxdWFudGl0eTogei5zdHJpbmcoKSxcbiAgY3V0VHlwZTogei5zdHJpbmcoKSxcbiAgcHJpY2U6IHoubnVtYmVyKCksXG4gIHByZXBhcmF0aW9uV2VpZ2h0OiB6Lm51bWJlcigpLm9wdGlvbmFsKCksXG4gIGZpbmFsV2VpZ2h0OiB6Lm51bWJlcigpLm9wdGlvbmFsKCksXG59KTtcblxuY29uc3QgT3JkZXJTY2hlbWEgPSB6Lm9iamVjdCh7XG4gIGlkOiB6LnN0cmluZygpLFxuICBjdXN0b21lcjogei5vYmplY3Qoe1xuICAgIG5hbWU6IHouc3RyaW5nKCksXG4gICAgcGhvbmU6IHouc3RyaW5nKCksXG4gICAgYWRkcmVzczogei5zdHJpbmcoKSxcbiAgICBtYXBMaW5rOiB6LnN0cmluZygpLFxuICB9KSxcbiAgYnV0Y2hlcklkOiB6LnN0cmluZygpLFxuICBidXRjaGVyTmFtZTogei5zdHJpbmcoKS5vcHRpb25hbCgpLFxuICBpdGVtczogei5hcnJheShPcmRlckl0ZW1TY2hlbWEpLFxuICB0b3RhbFByaWNlOiB6Lm51bWJlcigpLFxuICBzdGF0dXM6IHouZW51bShbJ25ldycsICdhY2NlcHRlZCcsICdwcmVwYXJpbmcnLCAncHJlcGFyZWQnLCAncmVqZWN0ZWQnLCAncmVhZHkgdG8gcGlja3VwJ10pLFxuICByZWplY3Rpb25SZWFzb246IHouc3RyaW5nKCkub3B0aW9uYWwoKSxcbiAgY3JlYXRlZEF0OiB6LmRhdGUoKSxcbiAgcHJlcGFyYXRpb25UaW1lOiB6Lm51bWJlcigpLm9wdGlvbmFsKCksXG59KTtcblxuY29uc3QgQnV0Y2hlclNjaGVtYSA9IHoub2JqZWN0KHtcbiAgaWQ6IHouc3RyaW5nKCksXG4gIG5hbWU6IHouc3RyaW5nKCksXG4gIHVzZXJuYW1lOiB6LnN0cmluZygpLFxuICBwYXNzd29yZDogei5zdHJpbmcoKSwgLy8gV2UnbGwgZmV0Y2ggdGhlIHBhc3N3b3JkIGZvciBjb21wYXJpc29uXG4gIG1lbnU6IHouYXJyYXkoei5hbnkoKSksIC8vIE1lbnUgaXMgaGFuZGxlZCBzZXBhcmF0ZWx5XG59KTtcblxuXG5jb25zdCBnZXRBdXRoID0gKCkgPT4ge1xuICAgIHJldHVybiBuZXcgZ29vZ2xlLmF1dGguR29vZ2xlQXV0aCh7XG4gICAgICAgIC8vIFNjb3BlcyBjYW4gYmUgc3BlY2lmaWVkIGVpdGhlciBoZXJlIG9yIHByb3ZpZGVkIHRvIHRoZSBjbGllbnQgaW5zdGFuY2UuXG4gICAgICAgIHNjb3BlczogWydodHRwczovL3d3dy5nb29nbGVhcGlzLmNvbS9hdXRoL3NwcmVhZHNoZWV0cyddLFxuICAgIH0pO1xufTtcblxuY29uc3QgZ2V0U2hlZXRzQ2xpZW50ID0gKCkgPT4ge1xuICAgIGNvbnN0IGF1dGggPSBnZXRBdXRoKCk7XG4gICAgcmV0dXJuIGdvb2dsZS5zaGVldHMoeyB2ZXJzaW9uOiAndjQnLCBhdXRoIH0pO1xufVxuXG5jb25zdCBTSEVFVF9JRCA9IHByb2Nlc3MuZW52LkdPT0dMRV9TSEVFVF9JRDtcblxuaWYgKCFTSEVFVF9JRCkge1xuICAgIHRocm93IG5ldyBFcnJvcihcIkdPT0dMRV9TSEVFVF9JRCBlbnZpcm9ubWVudCB2YXJpYWJsZSBub3Qgc2V0LlwiKTtcbn1cblxuXG4vLyBBIHNpbXBsZSBpbi1tZW1vcnkgY2FjaGUgdG8gYXZvaWQgcmUtZmV0Y2hpbmcgdGhlIHNhbWUgZGF0YSB0b28gb2Z0ZW4uXG5jb25zdCBjYWNoZSA9IG5ldyBNYXA8c3RyaW5nLCB7IGRhdGE6IGFueSwgdGltZXN0YW1wOiBudW1iZXIgfT4oKTtcbmNvbnN0IENBQ0hFX1RUTCA9IDUgKiAxMDAwOyAvLyA1IHNlY29uZHNcblxuYXN5bmMgZnVuY3Rpb24gZ2V0U2hlZXREYXRhKHJhbmdlOiBzdHJpbmcpIHtcbiAgICBjb25zdCBjYWNoZWRFbnRyeSA9IGNhY2hlLmdldChyYW5nZSk7XG4gICAgaWYgKGNhY2hlZEVudHJ5ICYmIChEYXRlLm5vdygpIC0gY2FjaGVkRW50cnkudGltZXN0YW1wIDwgQ0FDSEVfVFRMKSkge1xuICAgICAgICByZXR1cm4gY2FjaGVkRW50cnkuZGF0YTtcbiAgICB9XG5cbiAgICBjb25zdCBzaGVldHMgPSBnZXRTaGVldHNDbGllbnQoKTtcbiAgICB0cnkge1xuICAgICAgICBjb25zdCByZXNwb25zZSA9IGF3YWl0IHNoZWV0cy5zcHJlYWRzaGVldHMudmFsdWVzLmdldCh7XG4gICAgICAgICAgICBzcHJlYWRzaGVldElkOiBTSEVFVF9JRCxcbiAgICAgICAgICAgIHJhbmdlOiByYW5nZSxcbiAgICAgICAgfSk7XG4gICAgICAgIGNvbnN0IGRhdGEgPSByZXNwb25zZS5kYXRhLnZhbHVlcztcbiAgICAgICAgY2FjaGUuc2V0KHJhbmdlLCB7IGRhdGEsIHRpbWVzdGFtcDogRGF0ZS5ub3coKSB9KTtcbiAgICAgICAgcmV0dXJuIGRhdGE7XG4gICAgfSBjYXRjaCAoZXJyb3IpIHtcbiAgICAgICAgY29uc29sZS5lcnJvcihgRXJyb3IgZmV0Y2hpbmcgc2hlZXQgZGF0YSBmb3IgcmFuZ2UgJHtyYW5nZX06YCwgZXJyb3IpO1xuICAgICAgICB0aHJvdyBuZXcgRXJyb3IoYENvdWxkIG5vdCBmZXRjaCBkYXRhIGZyb20gc2hlZXQgZm9yIHJhbmdlOiAke3JhbmdlfWApO1xuICAgIH1cbn1cblxuXG4vLyAtLS0gQnV0Y2hlciBhbmQgQXV0aCBGdW5jdGlvbnMgLS0tXG5cbmV4cG9ydCBhc3luYyBmdW5jdGlvbiBnZXRCdXRjaGVycygpOiBQcm9taXNlPE9taXQ8QnV0Y2hlciwgJ3Bhc3N3b3JkX2JjcnlwdCcgfCAnbWVudSc+W10+IHtcbiAgICBjb25zdCByb3dzID0gYXdhaXQgZ2V0U2hlZXREYXRhKCdCdXRjaGVycyFBMjpEJyk7XG4gICAgaWYgKCFyb3dzKSByZXR1cm4gW107XG5cbiAgICByZXR1cm4gcm93cy5tYXAocm93ID0+ICh7XG4gICAgICAgIGlkOiByb3dbMF0sXG4gICAgICAgIG5hbWU6IHJvd1sxXSxcbiAgICAgICAgdXNlcm5hbWU6IHJvd1syXSxcbiAgICAgICAgcGFzc3dvcmQ6IHJvd1szXSAvLyBUaGlzIGlzIHBhc3N3b3JkX2JjcnlwdCBpbiB0eXBlLCBidXQgcGxhaW4gaGVyZVxuICAgIH0pKTtcbn1cblxuZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGF1dGhlbnRpY2F0ZUJ1dGNoZXIodXNlcm5hbWU6IHN0cmluZywgcGFzczogc3RyaW5nKTogUHJvbWlzZTxCdXRjaGVyIHwgbnVsbD4ge1xuICAgIGNvbnN0IGJ1dGNoZXJzID0gYXdhaXQgZ2V0QnV0Y2hlcnMoKTtcbiAgICBjb25zdCBmb3VuZFVzZXIgPSBidXRjaGVycy5maW5kKGIgPT4gYi51c2VybmFtZSA9PT0gdXNlcm5hbWUgJiYgYi5wYXNzd29yZCA9PT0gcGFzcyk7XG4gICAgaWYgKGZvdW5kVXNlcikge1xuICAgICAgICAvLyBEb24ndCBzZW5kIHBhc3N3b3JkIHRvIGNsaWVudFxuICAgICAgICBjb25zdCB7IHBhc3N3b3JkLCAuLi51c2VyIH0gPSBmb3VuZFVzZXI7XG4gICAgICAgIHJldHVybiB1c2VyIGFzIEJ1dGNoZXI7XG4gICAgfVxuICAgIHJldHVybiBudWxsO1xufVxuXG4vLyAtLS0gTWVudSBGdW5jdGlvbnMgLS0tXG5cbmV4cG9ydCBhc3luYyBmdW5jdGlvbiBnZXRCdXRjaGVyTWVudShidXRjaGVySWQ6IHN0cmluZyk6IFByb21pc2U8TWVudUNhdGVnb3J5W10+IHtcbiAgICBjb25zdCByb3dzID0gYXdhaXQgZ2V0U2hlZXREYXRhKCdNZW51SXRlbXMhQTI6SScpOyAvLyBBc3N1bWluZyBNZW51SXRlbXMgc2hlZXQgZXhpc3RzXG4gICAgaWYgKCFyb3dzKSByZXR1cm4gW107XG5cbiAgICBjb25zdCBpdGVtczogTWVudUl0ZW1bXSA9IHJvd3NcbiAgICAgIC5maWx0ZXIocm93ID0+IHJvd1swXSA9PT0gYnV0Y2hlcklkKSAvLyBGaWx0ZXIgYnkgYnV0Y2hlcklkXG4gICAgICAubWFwKHJvdyA9PiAoe1xuICAgICAgICBuYW1lOiByb3dbMl0sXG4gICAgICAgIG1hbGF5YWxhbTogcm93WzNdIHx8ICcnLFxuICAgICAgICBtYW5nbGlzaDogcm93WzRdIHx8ICcnLFxuICAgICAgICBjYXRlZ29yeTogcm93WzFdLFxuICAgICAgICBwcmljZTogcGFyc2VGbG9hdChyb3dbNV0pIHx8IDAsXG4gICAgICAgIGF2YWlsYWJsZTogcm93WzZdID09PSAnVFJVRScsXG4gICAgICAgIHVuaXQ6IHJvd1s3XSA9PT0gJ25vcycgPyAnbm9zJyA6ICd3ZWlnaHQnLFxuICAgICAgICBzaXplOiBbJ3NtYWxsJywgJ21lZGl1bScsICdiaWcnLCAnYWxsJ10uaW5jbHVkZXMocm93WzhdKSA/IHJvd1s4XSA6ICdhbGwnLFxuICAgICAgICBub3NEZXRhaWxzOiByb3dbN10gPT09ICdub3MnID8geyBtaW5XZWlnaHQ6IHBhcnNlRmxvYXQocm93WzldKSB8fCAwLCBtYXhXZWlnaHQ6IHBhcnNlRmxvYXQocm93WzEwXSkgfHwgMCB9IDogdW5kZWZpbmVkLFxuICAgICAgfSkpO1xuICAgICAgXG4gICAgLy8gR3JvdXAgaXRlbXMgYnkgY2F0ZWdvcnlcbiAgICBjb25zdCBjYXRlZ29yaWVzOiB7IFtrZXk6IHN0cmluZ106IE1lbnVJdGVtW10gfSA9IHt9O1xuICAgIGl0ZW1zLmZvckVhY2goaXRlbSA9PiB7XG4gICAgICAgIGlmICghY2F0ZWdvcmllc1tpdGVtLmNhdGVnb3J5XSkge1xuICAgICAgICAgICAgY2F0ZWdvcmllc1tpdGVtLmNhdGVnb3J5XSA9IFtdO1xuICAgICAgICB9XG4gICAgICAgIGNhdGVnb3JpZXNbaXRlbS5jYXRlZ29yeV0ucHVzaChpdGVtKTtcbiAgICB9KTtcblxuICAgIHJldHVybiBPYmplY3Qua2V5cyhjYXRlZ29yaWVzKS5tYXAoY2F0ZWdvcnlOYW1lID0+ICh7XG4gICAgICAgIG5hbWU6IGNhdGVnb3J5TmFtZSxcbiAgICAgICAgaXRlbXM6IGNhdGVnb3JpZXNbY2F0ZWdvcnlOYW1lXSxcbiAgICB9KSk7XG59XG5cbmV4cG9ydCBhc3luYyBmdW5jdGlvbiB1cGRhdGVCdXRjaGVyTWVudShidXRjaGVySWQ6IHN0cmluZywgbWVudTogTWVudUNhdGVnb3J5W10pOiBQcm9taXNlPHZvaWQ+IHtcbiAgICAvLyBUaGlzIGlzIGEgY29tcGxleCBvcGVyYXRpb24uIEEgc2ltcGxpZmllZCBhcHByb2FjaDpcbiAgICAvLyAxLiBSZWFkIGFsbCBtZW51IGl0ZW1zLlxuICAgIC8vIDIuIEZpbHRlciBvdXQgaXRlbXMgZm9yIHRoZSBjdXJyZW50IGJ1dGNoZXIuXG4gICAgLy8gMy4gQXBwZW5kIHRoZSB1cGRhdGVkIGl0ZW1zLlxuICAgIC8vIDQuIENsZWFyIHRoZSBzaGVldCByYW5nZSBmb3IgdGhhdCBidXRjaGVyIGFuZCB3cml0ZSB0aGUgbmV3IGRhdGEuXG4gICAgLy8gRm9yIHRoaXMgZXhhbXBsZSwgd2UnbGwganVzdCBsb2cgdGhlIGFjdGlvbi4gQSBmdWxsIGltcGxlbWVudGF0aW9uIHdvdWxkIGJlIG11Y2ggbW9yZSBpbnZvbHZlZC5cbiAgICBjb25zb2xlLmxvZyhgVXBkYXRpbmcgbWVudSBmb3IgYnV0Y2hlciAke2J1dGNoZXJJZH0gaW4gR29vZ2xlIFNoZWV0cy5gKTtcbiAgICBjb25zb2xlLmxvZyhKU09OLnN0cmluZ2lmeShtZW51LCBudWxsLCAyKSk7XG4gICAgLy8gSW4gYSByZWFsIGltcGxlbWVudGF0aW9uLCB5b3Ugd291bGQgdXNlIHNoZWV0cy5zcHJlYWRzaGVldHMudmFsdWVzLnVwZGF0ZSBvciAuYmF0Y2hVcGRhdGVcbn1cblxuXG4vLyAtLS0gT3JkZXIgRnVuY3Rpb25zIC0tLVxuXG5leHBvcnQgYXN5bmMgZnVuY3Rpb24gZ2V0T3JkZXJzKGJ1dGNoZXJJZDogc3RyaW5nKTogUHJvbWlzZTxPcmRlcltdPiB7XG4gICAgY29uc3Qgcm93cyA9IGF3YWl0IGdldFNoZWV0RGF0YSgnT3JkZXJzIUEyOk0nKTsgLy8gQXNzdW1pbmcgT3JkZXJzIHNoZWV0IGV4aXN0c1xuICAgIGlmICghcm93cykgcmV0dXJuIFtdO1xuXG4gICAgcmV0dXJuIHJvd3NcbiAgICAgICAgLmZpbHRlcihyb3cgPT4gcm93WzRdID09PSBidXRjaGVySWQpIC8vIEZpbHRlciBieSBCdXRjaGVyIElEXG4gICAgICAgIC5tYXAocm93ID0+IHtcbiAgICAgICAgICAgIGxldCBpdGVtcyA9IFtdO1xuICAgICAgICAgICAgdHJ5IHtcbiAgICAgICAgICAgICAgICAvLyBBc3N1bWluZyBpdGVtcyBhcmUgc3RvcmVkIGFzIGEgSlNPTiBzdHJpbmcgaW4gYSBzaW5nbGUgY2VsbFxuICAgICAgICAgICAgICAgIGl0ZW1zID0gSlNPTi5wYXJzZShyb3dbNl0pOyBcbiAgICAgICAgICAgIH0gY2F0Y2gge1xuICAgICAgICAgICAgICAgIC8vIEhhbmRsZSBjYXNlcyB3aGVyZSBpdCBtaWdodCBub3QgYmUgdmFsaWQgSlNPTlxuICAgICAgICAgICAgICAgIGl0ZW1zID0gW3tpZDogJ3BhcnNlLWVycicsIG5hbWU6ICdJbnZhbGlkIEl0ZW0gRGF0YScsIHF1YW50aXR5OiAnTi9BJywgY3V0VHlwZTogJ04vQScsIHByaWNlOiAwfV07XG4gICAgICAgICAgICB9XG5cbiAgICAgICAgICAgIHJldHVybiBPcmRlclNjaGVtYS5wYXJzZSh7XG4gICAgICAgICAgICAgICAgaWQ6IHJvd1swXSxcbiAgICAgICAgICAgICAgICBjdXN0b21lcjoge1xuICAgICAgICAgICAgICAgICAgICBuYW1lOiByb3dbMV0sXG4gICAgICAgICAgICAgICAgICAgIHBob25lOiByb3dbMl0sXG4gICAgICAgICAgICAgICAgICAgIGFkZHJlc3M6IHJvd1szXSxcbiAgICAgICAgICAgICAgICAgICAgbWFwTGluazogJ2h0dHBzOi8vbWFwcy5nb29nbGUuY29tJywgLy8gUGxhY2Vob2xkZXJcbiAgICAgICAgICAgICAgICB9LFxuICAgICAgICAgICAgICAgIGJ1dGNoZXJJZDogcm93WzRdLFxuICAgICAgICAgICAgICAgIGJ1dGNoZXJOYW1lOiByb3dbNV0gfHwgJycsXG4gICAgICAgICAgICAgICAgaXRlbXM6IGl0ZW1zLFxuICAgICAgICAgICAgICAgIHRvdGFsUHJpY2U6IHBhcnNlRmxvYXQocm93WzddKSB8fCAwLFxuICAgICAgICAgICAgICAgIHN0YXR1czogcm93WzhdIHx8ICduZXcnLFxuICAgICAgICAgICAgICAgIGNyZWF0ZWRBdDogbmV3IERhdGUocm93WzldKSxcbiAgICAgICAgICAgICAgICByZWplY3Rpb25SZWFzb246IHJvd1sxMF0gfHwgJycsXG4gICAgICAgICAgICAgICAgcHJlcGFyYXRpb25UaW1lOiBwYXJzZUZsb2F0KHJvd1sxMV0pIHx8IHVuZGVmaW5lZCxcbiAgICAgICAgICAgIH0pXG4gICAgICAgIH0pO1xufVxuXG5leHBvcnQgYXN5bmMgZnVuY3Rpb24gdXBkYXRlT3JkZXIob3JkZXJJZDogc3RyaW5nLCB1cGRhdGVzOiBQYXJ0aWFsPE9yZGVyPik6IFByb21pc2U8dm9pZD4ge1xuICAgIGNvbnN0IHNoZWV0cyA9IGdldFNoZWV0c0NsaWVudCgpO1xuICAgIGNvbnN0IHJvd3MgPSBhd2FpdCBnZXRTaGVldERhdGEoJ09yZGVycyFBMjpBJyk7IC8vIEdldCBhbGwgT3JkZXIgSURzXG4gICAgaWYgKCFyb3dzKSB7XG4gICAgICAgIHRocm93IG5ldyBFcnJvcihcIkNvdWxkIG5vdCByZWFkIG9yZGVycyBmcm9tIHNoZWV0LlwiKTtcbiAgICB9XG4gICAgXG4gICAgY29uc3Qgcm93SW5kZXggPSByb3dzLmZpbmRJbmRleChyb3cgPT4gcm93WzBdID09PSBvcmRlcklkKTtcbiAgICBpZiAocm93SW5kZXggPT09IC0xKSB7XG4gICAgICAgIHRocm93IG5ldyBFcnJvcihgT3JkZXIgd2l0aCBJRCAke29yZGVySWR9IG5vdCBmb3VuZC5gKTtcbiAgICB9XG5cbiAgICBjb25zdCByb3dUb1VwZGF0ZSA9IHJvd0luZGV4ICsgMjsgLy8gKzEgZm9yIDAtaW5kZXhpbmcsICsxIGZvciBoZWFkZXIgcm93XG5cbiAgICAvLyBUaGlzIGlzIGEgc2ltcGxpZmllZCB1cGRhdGUuIEEgcm9idXN0IHNvbHV0aW9uIHdvdWxkIHJlYWQgdGhlIHJvdywgdXBkYXRlIGZpZWxkcywgYW5kIHdyaXRlIGJhY2suXG4gICAgLy8gSGVyZSwgd2UganVzdCB1cGRhdGUgc3RhdHVzIGFuZCByZWFzb24sIHdoaWNoIGFyZSBpbiBzcGVjaWZpYyBjb2x1bW5zLlxuICAgIGlmICh1cGRhdGVzLnN0YXR1cykge1xuICAgICAgICAgYXdhaXQgc2hlZXRzLnNwcmVhZHNoZWV0cy52YWx1ZXMudXBkYXRlKHtcbiAgICAgICAgICAgIHNwcmVhZHNoZWV0SWQ6IFNIRUVUX0lELFxuICAgICAgICAgICAgcmFuZ2U6IGBPcmRlcnMhSSR7cm93VG9VcGRhdGV9YCxcbiAgICAgICAgICAgIHZhbHVlSW5wdXRPcHRpb246ICdVU0VSX0VOVEVSRUQnLFxuICAgICAgICAgICAgcmVxdWVzdEJvZHk6IHtcbiAgICAgICAgICAgICAgICB2YWx1ZXM6IFtbdXBkYXRlcy5zdGF0dXNdXVxuICAgICAgICAgICAgfVxuICAgICAgICB9KTtcbiAgICB9XG4gICAgaWYgKHVwZGF0ZXMucmVqZWN0aW9uUmVhc29uKSB7XG4gICAgICAgICBhd2FpdCBzaGVldHMuc3ByZWFkc2hlZXRzLnZhbHVlcy51cGRhdGUoe1xuICAgICAgICAgICAgc3ByZWFkc2hlZXRJZDogU0hFRVRfSUQsXG4gICAgICAgICAgICByYW5nZTogYE9yZGVycyFLJHtyb3dUb1VwZGF0ZX1gLFxuICAgICAgICAgICAgdmFsdWVJbnB1dE9wdGlvbjogJ1VTRVJfRU5URVJFRCcsXG4gICAgICAgICAgICByZXF1ZXN0Qm9keToge1xuICAgICAgICAgICAgICAgIHZhbHVlczogW1t1cGRhdGVzLnJlamVjdGlvblJlYXNvbl1dXG4gICAgICAgICAgICB9XG4gICAgICAgIH0pO1xuICAgIH1cbiAgICAgaWYgKHVwZGF0ZXMucHJlcGFyYXRpb25UaW1lKSB7XG4gICAgICAgICBhd2FpdCBzaGVldHMuc3ByZWFkc2hlZXRzLnZhbHVlcy51cGRhdGUoe1xuICAgICAgICAgICAgc3ByZWFkc2hlZXRJZDogU0hFRVRfSUQsXG4gICAgICAgICAgICByYW5nZTogYE9yZGVycyFMJHtyb3dUb1VwZGF0ZX1gLFxuICAgICAgICAgICAgdmFsdWVJbnB1dE9wdGlvbjogJ1VTRVJfRU5URVJFRCcsXG4gICAgICAgICAgICByZXF1ZXN0Qm9keToge1xuICAgICAgICAgICAgICAgIHZhbHVlczogW1t1cGRhdGVzLnByZXBhcmF0aW9uVGltZV1dXG4gICAgICAgICAgICB9XG4gICAgICAgIH0pO1xuICAgIH1cbiAgICBpZiAodXBkYXRlcy5pdGVtcykge1xuICAgICAgICAgYXdhaXQgc2hlZXRzLnNwcmVhZHNoZWV0cy52YWx1ZXMudXBkYXRlKHtcbiAgICAgICAgICAgIHNwcmVhZHNoZWV0SWQ6IFNIRUVUX0lELFxuICAgICAgICAgICAgcmFuZ2U6IGBPcmRlcnMhRyR7cm93VG9VcGRhdGV9YCxcbiAgICAgICAgICAgIHZhbHVlSW5wdXRPcHRpb246ICdVU0VSX0VOVEVSRUQnLFxuICAgICAgICAgICAgcmVxdWVzdEJvZHk6IHtcbiAgICAgICAgICAgICAgICB2YWx1ZXM6IFtbSlNPTi5zdHJpbmdpZnkodXBkYXRlcy5pdGVtcyldXVxuICAgICAgICAgICAgfVxuICAgICAgICB9KTtcbiAgICB9XG4gICAgXG4gICAgLy8gQ2xlYXIgY2FjaGUgZm9yIG9yZGVycyBzbyBuZXh0IGZldGNoIGdldHMgZnJlc2ggZGF0YVxuICAgIGNhY2hlLmRlbGV0ZSgnT3JkZXJzIUEyOk0nKTtcbn1cbiJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoieVNBMEdzQiJ9
+}}),
+"[project]/src/services/data:884b55 [app-ssr] (ecmascript) <text/javascript>": ((__turbopack_context__) => {
+"use strict";
+
+var { g: global, __dirname } = __turbopack_context__;
+{
+/* __next_internal_action_entry_do_not_use__ [{"00d57f62e9edccaaec5e07146265653d350d7f7dd5":"getButchers"},"src/services/sheetService.ts",""] */ __turbopack_context__.s({
+    "getButchers": (()=>getButchers)
+});
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$build$2f$webpack$2f$loaders$2f$next$2d$flight$2d$loader$2f$action$2d$client$2d$wrapper$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/build/webpack/loaders/next-flight-loader/action-client-wrapper.js [app-ssr] (ecmascript)");
+"use turbopack no side effects";
+;
+var getButchers = /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$build$2f$webpack$2f$loaders$2f$next$2d$flight$2d$loader$2f$action$2d$client$2d$wrapper$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["createServerReference"])("00d57f62e9edccaaec5e07146265653d350d7f7dd5", __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$build$2f$webpack$2f$loaders$2f$next$2d$flight$2d$loader$2f$action$2d$client$2d$wrapper$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["callServer"], void 0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$build$2f$webpack$2f$loaders$2f$next$2d$flight$2d$loader$2f$action$2d$client$2d$wrapper$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["findSourceMapURL"], "getButchers"); //# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4vc2hlZXRTZXJ2aWNlLnRzIl0sInNvdXJjZXNDb250ZW50IjpbIi8vIElNUE9SVEFOVDogVGhpcyBmaWxlIHNob3VsZCBiZSB1c2VkIG9uIHRoZSBzZXJ2ZXItc2lkZSwgZm9yIGV4YW1wbGUgaW4gTmV4dC5qcyBBUEkgcm91dGVzIG9yIGBnZXRTZXJ2ZXJTaWRlUHJvcHNgLlxuLy8gSXQgdXNlcyBBcHBsaWNhdGlvbiBEZWZhdWx0IENyZWRlbnRpYWxzIGZvciBhdXRoZW50aWNhdGlvbiBhbmQgc2hvdWxkIG5vdCBiZSBleHBvc2VkIHRvIHRoZSBjbGllbnQuXG5cbid1c2Ugc2VydmVyJztcblxuaW1wb3J0IHsgZ29vZ2xlIH0gZnJvbSAnZ29vZ2xlYXBpcyc7XG5pbXBvcnQgdHlwZSB7IEJ1dGNoZXIsIE9yZGVyLCBNZW51SXRlbSwgTWVudUNhdGVnb3J5IH0gZnJvbSAnQC9saWIvdHlwZXMnO1xuaW1wb3J0IHsgeiB9IGZyb20gJ3pvZCc7XG5cbi8vIFpvZCBzY2hlbWFzIGZvciB2YWxpZGF0aW9uXG5jb25zdCBPcmRlckl0ZW1TY2hlbWEgPSB6Lm9iamVjdCh7XG4gIGlkOiB6LnN0cmluZygpLFxuICBuYW1lOiB6LnN0cmluZygpLFxuICBxdWFudGl0eTogei5zdHJpbmcoKSxcbiAgY3V0VHlwZTogei5zdHJpbmcoKSxcbiAgcHJpY2U6IHoubnVtYmVyKCksXG4gIHByZXBhcmF0aW9uV2VpZ2h0OiB6Lm51bWJlcigpLm9wdGlvbmFsKCksXG4gIGZpbmFsV2VpZ2h0OiB6Lm51bWJlcigpLm9wdGlvbmFsKCksXG59KTtcblxuY29uc3QgT3JkZXJTY2hlbWEgPSB6Lm9iamVjdCh7XG4gIGlkOiB6LnN0cmluZygpLFxuICBjdXN0b21lcjogei5vYmplY3Qoe1xuICAgIG5hbWU6IHouc3RyaW5nKCksXG4gICAgcGhvbmU6IHouc3RyaW5nKCksXG4gICAgYWRkcmVzczogei5zdHJpbmcoKSxcbiAgICBtYXBMaW5rOiB6LnN0cmluZygpLFxuICB9KSxcbiAgYnV0Y2hlcklkOiB6LnN0cmluZygpLFxuICBidXRjaGVyTmFtZTogei5zdHJpbmcoKS5vcHRpb25hbCgpLFxuICBpdGVtczogei5hcnJheShPcmRlckl0ZW1TY2hlbWEpLFxuICB0b3RhbFByaWNlOiB6Lm51bWJlcigpLFxuICBzdGF0dXM6IHouZW51bShbJ25ldycsICdhY2NlcHRlZCcsICdwcmVwYXJpbmcnLCAncHJlcGFyZWQnLCAncmVqZWN0ZWQnLCAncmVhZHkgdG8gcGlja3VwJ10pLFxuICByZWplY3Rpb25SZWFzb246IHouc3RyaW5nKCkub3B0aW9uYWwoKSxcbiAgY3JlYXRlZEF0OiB6LmRhdGUoKSxcbiAgcHJlcGFyYXRpb25UaW1lOiB6Lm51bWJlcigpLm9wdGlvbmFsKCksXG59KTtcblxuY29uc3QgQnV0Y2hlclNjaGVtYSA9IHoub2JqZWN0KHtcbiAgaWQ6IHouc3RyaW5nKCksXG4gIG5hbWU6IHouc3RyaW5nKCksXG4gIHVzZXJuYW1lOiB6LnN0cmluZygpLFxuICBwYXNzd29yZDogei5zdHJpbmcoKSwgLy8gV2UnbGwgZmV0Y2ggdGhlIHBhc3N3b3JkIGZvciBjb21wYXJpc29uXG4gIG1lbnU6IHouYXJyYXkoei5hbnkoKSksIC8vIE1lbnUgaXMgaGFuZGxlZCBzZXBhcmF0ZWx5XG59KTtcblxuXG5jb25zdCBnZXRBdXRoID0gKCkgPT4ge1xuICAgIHJldHVybiBuZXcgZ29vZ2xlLmF1dGguR29vZ2xlQXV0aCh7XG4gICAgICAgIC8vIFNjb3BlcyBjYW4gYmUgc3BlY2lmaWVkIGVpdGhlciBoZXJlIG9yIHByb3ZpZGVkIHRvIHRoZSBjbGllbnQgaW5zdGFuY2UuXG4gICAgICAgIHNjb3BlczogWydodHRwczovL3d3dy5nb29nbGVhcGlzLmNvbS9hdXRoL3NwcmVhZHNoZWV0cyddLFxuICAgIH0pO1xufTtcblxuY29uc3QgZ2V0U2hlZXRzQ2xpZW50ID0gKCkgPT4ge1xuICAgIGNvbnN0IGF1dGggPSBnZXRBdXRoKCk7XG4gICAgcmV0dXJuIGdvb2dsZS5zaGVldHMoeyB2ZXJzaW9uOiAndjQnLCBhdXRoIH0pO1xufVxuXG5jb25zdCBTSEVFVF9JRCA9IHByb2Nlc3MuZW52LkdPT0dMRV9TSEVFVF9JRDtcblxuaWYgKCFTSEVFVF9JRCkge1xuICAgIHRocm93IG5ldyBFcnJvcihcIkdPT0dMRV9TSEVFVF9JRCBlbnZpcm9ubWVudCB2YXJpYWJsZSBub3Qgc2V0LlwiKTtcbn1cblxuXG4vLyBBIHNpbXBsZSBpbi1tZW1vcnkgY2FjaGUgdG8gYXZvaWQgcmUtZmV0Y2hpbmcgdGhlIHNhbWUgZGF0YSB0b28gb2Z0ZW4uXG5jb25zdCBjYWNoZSA9IG5ldyBNYXA8c3RyaW5nLCB7IGRhdGE6IGFueSwgdGltZXN0YW1wOiBudW1iZXIgfT4oKTtcbmNvbnN0IENBQ0hFX1RUTCA9IDUgKiAxMDAwOyAvLyA1IHNlY29uZHNcblxuYXN5bmMgZnVuY3Rpb24gZ2V0U2hlZXREYXRhKHJhbmdlOiBzdHJpbmcpIHtcbiAgICBjb25zdCBjYWNoZWRFbnRyeSA9IGNhY2hlLmdldChyYW5nZSk7XG4gICAgaWYgKGNhY2hlZEVudHJ5ICYmIChEYXRlLm5vdygpIC0gY2FjaGVkRW50cnkudGltZXN0YW1wIDwgQ0FDSEVfVFRMKSkge1xuICAgICAgICByZXR1cm4gY2FjaGVkRW50cnkuZGF0YTtcbiAgICB9XG5cbiAgICBjb25zdCBzaGVldHMgPSBnZXRTaGVldHNDbGllbnQoKTtcbiAgICB0cnkge1xuICAgICAgICBjb25zdCByZXNwb25zZSA9IGF3YWl0IHNoZWV0cy5zcHJlYWRzaGVldHMudmFsdWVzLmdldCh7XG4gICAgICAgICAgICBzcHJlYWRzaGVldElkOiBTSEVFVF9JRCxcbiAgICAgICAgICAgIHJhbmdlOiByYW5nZSxcbiAgICAgICAgfSk7XG4gICAgICAgIGNvbnN0IGRhdGEgPSByZXNwb25zZS5kYXRhLnZhbHVlcztcbiAgICAgICAgY2FjaGUuc2V0KHJhbmdlLCB7IGRhdGEsIHRpbWVzdGFtcDogRGF0ZS5ub3coKSB9KTtcbiAgICAgICAgcmV0dXJuIGRhdGE7XG4gICAgfSBjYXRjaCAoZXJyb3IpIHtcbiAgICAgICAgY29uc29sZS5lcnJvcihgRXJyb3IgZmV0Y2hpbmcgc2hlZXQgZGF0YSBmb3IgcmFuZ2UgJHtyYW5nZX06YCwgZXJyb3IpO1xuICAgICAgICB0aHJvdyBuZXcgRXJyb3IoYENvdWxkIG5vdCBmZXRjaCBkYXRhIGZyb20gc2hlZXQgZm9yIHJhbmdlOiAke3JhbmdlfWApO1xuICAgIH1cbn1cblxuXG4vLyAtLS0gQnV0Y2hlciBhbmQgQXV0aCBGdW5jdGlvbnMgLS0tXG5cbmV4cG9ydCBhc3luYyBmdW5jdGlvbiBnZXRCdXRjaGVycygpOiBQcm9taXNlPE9taXQ8QnV0Y2hlciwgJ3Bhc3N3b3JkX2JjcnlwdCcgfCAnbWVudSc+W10+IHtcbiAgICBjb25zdCByb3dzID0gYXdhaXQgZ2V0U2hlZXREYXRhKCdCdXRjaGVycyFBMjpEJyk7XG4gICAgaWYgKCFyb3dzKSByZXR1cm4gW107XG5cbiAgICByZXR1cm4gcm93cy5tYXAocm93ID0+ICh7XG4gICAgICAgIGlkOiByb3dbMF0sXG4gICAgICAgIG5hbWU6IHJvd1sxXSxcbiAgICAgICAgdXNlcm5hbWU6IHJvd1syXSxcbiAgICAgICAgcGFzc3dvcmQ6IHJvd1szXSAvLyBUaGlzIGlzIHBhc3N3b3JkX2JjcnlwdCBpbiB0eXBlLCBidXQgcGxhaW4gaGVyZVxuICAgIH0pKTtcbn1cblxuZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGF1dGhlbnRpY2F0ZUJ1dGNoZXIodXNlcm5hbWU6IHN0cmluZywgcGFzczogc3RyaW5nKTogUHJvbWlzZTxCdXRjaGVyIHwgbnVsbD4ge1xuICAgIGNvbnN0IGJ1dGNoZXJzID0gYXdhaXQgZ2V0QnV0Y2hlcnMoKTtcbiAgICBjb25zdCBmb3VuZFVzZXIgPSBidXRjaGVycy5maW5kKGIgPT4gYi51c2VybmFtZSA9PT0gdXNlcm5hbWUgJiYgYi5wYXNzd29yZCA9PT0gcGFzcyk7XG4gICAgaWYgKGZvdW5kVXNlcikge1xuICAgICAgICAvLyBEb24ndCBzZW5kIHBhc3N3b3JkIHRvIGNsaWVudFxuICAgICAgICBjb25zdCB7IHBhc3N3b3JkLCAuLi51c2VyIH0gPSBmb3VuZFVzZXI7XG4gICAgICAgIHJldHVybiB1c2VyIGFzIEJ1dGNoZXI7XG4gICAgfVxuICAgIHJldHVybiBudWxsO1xufVxuXG4vLyAtLS0gTWVudSBGdW5jdGlvbnMgLS0tXG5cbmV4cG9ydCBhc3luYyBmdW5jdGlvbiBnZXRCdXRjaGVyTWVudShidXRjaGVySWQ6IHN0cmluZyk6IFByb21pc2U8TWVudUNhdGVnb3J5W10+IHtcbiAgICBjb25zdCByb3dzID0gYXdhaXQgZ2V0U2hlZXREYXRhKCdNZW51SXRlbXMhQTI6SScpOyAvLyBBc3N1bWluZyBNZW51SXRlbXMgc2hlZXQgZXhpc3RzXG4gICAgaWYgKCFyb3dzKSByZXR1cm4gW107XG5cbiAgICBjb25zdCBpdGVtczogTWVudUl0ZW1bXSA9IHJvd3NcbiAgICAgIC5maWx0ZXIocm93ID0+IHJvd1swXSA9PT0gYnV0Y2hlcklkKSAvLyBGaWx0ZXIgYnkgYnV0Y2hlcklkXG4gICAgICAubWFwKHJvdyA9PiAoe1xuICAgICAgICBuYW1lOiByb3dbMl0sXG4gICAgICAgIG1hbGF5YWxhbTogcm93WzNdIHx8ICcnLFxuICAgICAgICBtYW5nbGlzaDogcm93WzRdIHx8ICcnLFxuICAgICAgICBjYXRlZ29yeTogcm93WzFdLFxuICAgICAgICBwcmljZTogcGFyc2VGbG9hdChyb3dbNV0pIHx8IDAsXG4gICAgICAgIGF2YWlsYWJsZTogcm93WzZdID09PSAnVFJVRScsXG4gICAgICAgIHVuaXQ6IHJvd1s3XSA9PT0gJ25vcycgPyAnbm9zJyA6ICd3ZWlnaHQnLFxuICAgICAgICBzaXplOiBbJ3NtYWxsJywgJ21lZGl1bScsICdiaWcnLCAnYWxsJ10uaW5jbHVkZXMocm93WzhdKSA/IHJvd1s4XSA6ICdhbGwnLFxuICAgICAgICBub3NEZXRhaWxzOiByb3dbN10gPT09ICdub3MnID8geyBtaW5XZWlnaHQ6IHBhcnNlRmxvYXQocm93WzldKSB8fCAwLCBtYXhXZWlnaHQ6IHBhcnNlRmxvYXQocm93WzEwXSkgfHwgMCB9IDogdW5kZWZpbmVkLFxuICAgICAgfSkpO1xuICAgICAgXG4gICAgLy8gR3JvdXAgaXRlbXMgYnkgY2F0ZWdvcnlcbiAgICBjb25zdCBjYXRlZ29yaWVzOiB7IFtrZXk6IHN0cmluZ106IE1lbnVJdGVtW10gfSA9IHt9O1xuICAgIGl0ZW1zLmZvckVhY2goaXRlbSA9PiB7XG4gICAgICAgIGlmICghY2F0ZWdvcmllc1tpdGVtLmNhdGVnb3J5XSkge1xuICAgICAgICAgICAgY2F0ZWdvcmllc1tpdGVtLmNhdGVnb3J5XSA9IFtdO1xuICAgICAgICB9XG4gICAgICAgIGNhdGVnb3JpZXNbaXRlbS5jYXRlZ29yeV0ucHVzaChpdGVtKTtcbiAgICB9KTtcblxuICAgIHJldHVybiBPYmplY3Qua2V5cyhjYXRlZ29yaWVzKS5tYXAoY2F0ZWdvcnlOYW1lID0+ICh7XG4gICAgICAgIG5hbWU6IGNhdGVnb3J5TmFtZSxcbiAgICAgICAgaXRlbXM6IGNhdGVnb3JpZXNbY2F0ZWdvcnlOYW1lXSxcbiAgICB9KSk7XG59XG5cbmV4cG9ydCBhc3luYyBmdW5jdGlvbiB1cGRhdGVCdXRjaGVyTWVudShidXRjaGVySWQ6IHN0cmluZywgbWVudTogTWVudUNhdGVnb3J5W10pOiBQcm9taXNlPHZvaWQ+IHtcbiAgICAvLyBUaGlzIGlzIGEgY29tcGxleCBvcGVyYXRpb24uIEEgc2ltcGxpZmllZCBhcHByb2FjaDpcbiAgICAvLyAxLiBSZWFkIGFsbCBtZW51IGl0ZW1zLlxuICAgIC8vIDIuIEZpbHRlciBvdXQgaXRlbXMgZm9yIHRoZSBjdXJyZW50IGJ1dGNoZXIuXG4gICAgLy8gMy4gQXBwZW5kIHRoZSB1cGRhdGVkIGl0ZW1zLlxuICAgIC8vIDQuIENsZWFyIHRoZSBzaGVldCByYW5nZSBmb3IgdGhhdCBidXRjaGVyIGFuZCB3cml0ZSB0aGUgbmV3IGRhdGEuXG4gICAgLy8gRm9yIHRoaXMgZXhhbXBsZSwgd2UnbGwganVzdCBsb2cgdGhlIGFjdGlvbi4gQSBmdWxsIGltcGxlbWVudGF0aW9uIHdvdWxkIGJlIG11Y2ggbW9yZSBpbnZvbHZlZC5cbiAgICBjb25zb2xlLmxvZyhgVXBkYXRpbmcgbWVudSBmb3IgYnV0Y2hlciAke2J1dGNoZXJJZH0gaW4gR29vZ2xlIFNoZWV0cy5gKTtcbiAgICBjb25zb2xlLmxvZyhKU09OLnN0cmluZ2lmeShtZW51LCBudWxsLCAyKSk7XG4gICAgLy8gSW4gYSByZWFsIGltcGxlbWVudGF0aW9uLCB5b3Ugd291bGQgdXNlIHNoZWV0cy5zcHJlYWRzaGVldHMudmFsdWVzLnVwZGF0ZSBvciAuYmF0Y2hVcGRhdGVcbn1cblxuXG4vLyAtLS0gT3JkZXIgRnVuY3Rpb25zIC0tLVxuXG5leHBvcnQgYXN5bmMgZnVuY3Rpb24gZ2V0T3JkZXJzKGJ1dGNoZXJJZDogc3RyaW5nKTogUHJvbWlzZTxPcmRlcltdPiB7XG4gICAgY29uc3Qgcm93cyA9IGF3YWl0IGdldFNoZWV0RGF0YSgnT3JkZXJzIUEyOk0nKTsgLy8gQXNzdW1pbmcgT3JkZXJzIHNoZWV0IGV4aXN0c1xuICAgIGlmICghcm93cykgcmV0dXJuIFtdO1xuXG4gICAgcmV0dXJuIHJvd3NcbiAgICAgICAgLmZpbHRlcihyb3cgPT4gcm93WzRdID09PSBidXRjaGVySWQpIC8vIEZpbHRlciBieSBCdXRjaGVyIElEXG4gICAgICAgIC5tYXAocm93ID0+IHtcbiAgICAgICAgICAgIGxldCBpdGVtcyA9IFtdO1xuICAgICAgICAgICAgdHJ5IHtcbiAgICAgICAgICAgICAgICAvLyBBc3N1bWluZyBpdGVtcyBhcmUgc3RvcmVkIGFzIGEgSlNPTiBzdHJpbmcgaW4gYSBzaW5nbGUgY2VsbFxuICAgICAgICAgICAgICAgIGl0ZW1zID0gSlNPTi5wYXJzZShyb3dbNl0pOyBcbiAgICAgICAgICAgIH0gY2F0Y2gge1xuICAgICAgICAgICAgICAgIC8vIEhhbmRsZSBjYXNlcyB3aGVyZSBpdCBtaWdodCBub3QgYmUgdmFsaWQgSlNPTlxuICAgICAgICAgICAgICAgIGl0ZW1zID0gW3tpZDogJ3BhcnNlLWVycicsIG5hbWU6ICdJbnZhbGlkIEl0ZW0gRGF0YScsIHF1YW50aXR5OiAnTi9BJywgY3V0VHlwZTogJ04vQScsIHByaWNlOiAwfV07XG4gICAgICAgICAgICB9XG5cbiAgICAgICAgICAgIHJldHVybiBPcmRlclNjaGVtYS5wYXJzZSh7XG4gICAgICAgICAgICAgICAgaWQ6IHJvd1swXSxcbiAgICAgICAgICAgICAgICBjdXN0b21lcjoge1xuICAgICAgICAgICAgICAgICAgICBuYW1lOiByb3dbMV0sXG4gICAgICAgICAgICAgICAgICAgIHBob25lOiByb3dbMl0sXG4gICAgICAgICAgICAgICAgICAgIGFkZHJlc3M6IHJvd1szXSxcbiAgICAgICAgICAgICAgICAgICAgbWFwTGluazogJ2h0dHBzOi8vbWFwcy5nb29nbGUuY29tJywgLy8gUGxhY2Vob2xkZXJcbiAgICAgICAgICAgICAgICB9LFxuICAgICAgICAgICAgICAgIGJ1dGNoZXJJZDogcm93WzRdLFxuICAgICAgICAgICAgICAgIGJ1dGNoZXJOYW1lOiByb3dbNV0gfHwgJycsXG4gICAgICAgICAgICAgICAgaXRlbXM6IGl0ZW1zLFxuICAgICAgICAgICAgICAgIHRvdGFsUHJpY2U6IHBhcnNlRmxvYXQocm93WzddKSB8fCAwLFxuICAgICAgICAgICAgICAgIHN0YXR1czogcm93WzhdIHx8ICduZXcnLFxuICAgICAgICAgICAgICAgIGNyZWF0ZWRBdDogbmV3IERhdGUocm93WzldKSxcbiAgICAgICAgICAgICAgICByZWplY3Rpb25SZWFzb246IHJvd1sxMF0gfHwgJycsXG4gICAgICAgICAgICAgICAgcHJlcGFyYXRpb25UaW1lOiBwYXJzZUZsb2F0KHJvd1sxMV0pIHx8IHVuZGVmaW5lZCxcbiAgICAgICAgICAgIH0pXG4gICAgICAgIH0pO1xufVxuXG5leHBvcnQgYXN5bmMgZnVuY3Rpb24gdXBkYXRlT3JkZXIob3JkZXJJZDogc3RyaW5nLCB1cGRhdGVzOiBQYXJ0aWFsPE9yZGVyPik6IFByb21pc2U8dm9pZD4ge1xuICAgIGNvbnN0IHNoZWV0cyA9IGdldFNoZWV0c0NsaWVudCgpO1xuICAgIGNvbnN0IHJvd3MgPSBhd2FpdCBnZXRTaGVldERhdGEoJ09yZGVycyFBMjpBJyk7IC8vIEdldCBhbGwgT3JkZXIgSURzXG4gICAgaWYgKCFyb3dzKSB7XG4gICAgICAgIHRocm93IG5ldyBFcnJvcihcIkNvdWxkIG5vdCByZWFkIG9yZGVycyBmcm9tIHNoZWV0LlwiKTtcbiAgICB9XG4gICAgXG4gICAgY29uc3Qgcm93SW5kZXggPSByb3dzLmZpbmRJbmRleChyb3cgPT4gcm93WzBdID09PSBvcmRlcklkKTtcbiAgICBpZiAocm93SW5kZXggPT09IC0xKSB7XG4gICAgICAgIHRocm93IG5ldyBFcnJvcihgT3JkZXIgd2l0aCBJRCAke29yZGVySWR9IG5vdCBmb3VuZC5gKTtcbiAgICB9XG5cbiAgICBjb25zdCByb3dUb1VwZGF0ZSA9IHJvd0luZGV4ICsgMjsgLy8gKzEgZm9yIDAtaW5kZXhpbmcsICsxIGZvciBoZWFkZXIgcm93XG5cbiAgICAvLyBUaGlzIGlzIGEgc2ltcGxpZmllZCB1cGRhdGUuIEEgcm9idXN0IHNvbHV0aW9uIHdvdWxkIHJlYWQgdGhlIHJvdywgdXBkYXRlIGZpZWxkcywgYW5kIHdyaXRlIGJhY2suXG4gICAgLy8gSGVyZSwgd2UganVzdCB1cGRhdGUgc3RhdHVzIGFuZCByZWFzb24sIHdoaWNoIGFyZSBpbiBzcGVjaWZpYyBjb2x1bW5zLlxuICAgIGlmICh1cGRhdGVzLnN0YXR1cykge1xuICAgICAgICAgYXdhaXQgc2hlZXRzLnNwcmVhZHNoZWV0cy52YWx1ZXMudXBkYXRlKHtcbiAgICAgICAgICAgIHNwcmVhZHNoZWV0SWQ6IFNIRUVUX0lELFxuICAgICAgICAgICAgcmFuZ2U6IGBPcmRlcnMhSSR7cm93VG9VcGRhdGV9YCxcbiAgICAgICAgICAgIHZhbHVlSW5wdXRPcHRpb246ICdVU0VSX0VOVEVSRUQnLFxuICAgICAgICAgICAgcmVxdWVzdEJvZHk6IHtcbiAgICAgICAgICAgICAgICB2YWx1ZXM6IFtbdXBkYXRlcy5zdGF0dXNdXVxuICAgICAgICAgICAgfVxuICAgICAgICB9KTtcbiAgICB9XG4gICAgaWYgKHVwZGF0ZXMucmVqZWN0aW9uUmVhc29uKSB7XG4gICAgICAgICBhd2FpdCBzaGVldHMuc3ByZWFkc2hlZXRzLnZhbHVlcy51cGRhdGUoe1xuICAgICAgICAgICAgc3ByZWFkc2hlZXRJZDogU0hFRVRfSUQsXG4gICAgICAgICAgICByYW5nZTogYE9yZGVycyFLJHtyb3dUb1VwZGF0ZX1gLFxuICAgICAgICAgICAgdmFsdWVJbnB1dE9wdGlvbjogJ1VTRVJfRU5URVJFRCcsXG4gICAgICAgICAgICByZXF1ZXN0Qm9keToge1xuICAgICAgICAgICAgICAgIHZhbHVlczogW1t1cGRhdGVzLnJlamVjdGlvblJlYXNvbl1dXG4gICAgICAgICAgICB9XG4gICAgICAgIH0pO1xuICAgIH1cbiAgICAgaWYgKHVwZGF0ZXMucHJlcGFyYXRpb25UaW1lKSB7XG4gICAgICAgICBhd2FpdCBzaGVldHMuc3ByZWFkc2hlZXRzLnZhbHVlcy51cGRhdGUoe1xuICAgICAgICAgICAgc3ByZWFkc2hlZXRJZDogU0hFRVRfSUQsXG4gICAgICAgICAgICByYW5nZTogYE9yZGVycyFMJHtyb3dUb1VwZGF0ZX1gLFxuICAgICAgICAgICAgdmFsdWVJbnB1dE9wdGlvbjogJ1VTRVJfRU5URVJFRCcsXG4gICAgICAgICAgICByZXF1ZXN0Qm9keToge1xuICAgICAgICAgICAgICAgIHZhbHVlczogW1t1cGRhdGVzLnByZXBhcmF0aW9uVGltZV1dXG4gICAgICAgICAgICB9XG4gICAgICAgIH0pO1xuICAgIH1cbiAgICBpZiAodXBkYXRlcy5pdGVtcykge1xuICAgICAgICAgYXdhaXQgc2hlZXRzLnNwcmVhZHNoZWV0cy52YWx1ZXMudXBkYXRlKHtcbiAgICAgICAgICAgIHNwcmVhZHNoZWV0SWQ6IFNIRUVUX0lELFxuICAgICAgICAgICAgcmFuZ2U6IGBPcmRlcnMhRyR7cm93VG9VcGRhdGV9YCxcbiAgICAgICAgICAgIHZhbHVlSW5wdXRPcHRpb246ICdVU0VSX0VOVEVSRUQnLFxuICAgICAgICAgICAgcmVxdWVzdEJvZHk6IHtcbiAgICAgICAgICAgICAgICB2YWx1ZXM6IFtbSlNPTi5zdHJpbmdpZnkodXBkYXRlcy5pdGVtcyldXVxuICAgICAgICAgICAgfVxuICAgICAgICB9KTtcbiAgICB9XG4gICAgXG4gICAgLy8gQ2xlYXIgY2FjaGUgZm9yIG9yZGVycyBzbyBuZXh0IGZldGNoIGdldHMgZnJlc2ggZGF0YVxuICAgIGNhY2hlLmRlbGV0ZSgnT3JkZXJzIUEyOk0nKTtcbn1cbiJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiaVNBOEZzQiJ9
+}}),
+"[project]/src/context/AuthContext.tsx [app-ssr] (ecmascript)": ((__turbopack_context__) => {
+"use strict";
+
+var { g: global, __dirname } = __turbopack_context__;
+{
+__turbopack_context__.s({
+    "AuthContext": (()=>AuthContext),
+    "AuthProvider": (()=>AuthProvider)
+});
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/server/route-modules/app-page/vendored/ssr/react-jsx-dev-runtime.js [app-ssr] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/server/route-modules/app-page/vendored/ssr/react.js [app-ssr] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$navigation$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/navigation.js [app-ssr] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$services$2f$data$3a$bacce9__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__$3c$text$2f$javascript$3e$__ = __turbopack_context__.i("[project]/src/services/data:bacce9 [app-ssr] (ecmascript) <text/javascript>");
+var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$services$2f$data$3a$884b55__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__$3c$text$2f$javascript$3e$__ = __turbopack_context__.i("[project]/src/services/data:884b55 [app-ssr] (ecmascript) <text/javascript>");
+'use client';
+;
+;
+;
+;
+const AuthContext = /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["createContext"])({
+    isAuthenticated: false,
+    user: null,
+    loading: true,
+    login: async ()=>false,
+    logout: ()=>{}
+});
+const AuthProvider = ({ children })=>{
+    const [user, setUser] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useState"])(null);
+    const [loading, setLoading] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useState"])(true);
+    const router = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$navigation$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useRouter"])();
+    const pathname = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$navigation$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["usePathname"])();
+    const handleAuth = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useCallback"])(async ()=>{
+        try {
+            const storedButcherId = localStorage.getItem('butcherId');
+            if (storedButcherId) {
+                // To ensure the user data is fresh, we could re-fetch it here.
+                // For now, we'll trust the localStorage and fetch all butchers once to find the user.
+                const allButchers = await (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$services$2f$data$3a$884b55__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__$3c$text$2f$javascript$3e$__["getButchers"])();
+                const foundUser = allButchers.find((b)=>b.id === storedButcherId);
+                if (foundUser) {
+                    setUser(foundUser);
+                    if (pathname === '/') {
+                        router.replace('/orders');
+                    }
+                } else {
+                    // Invalid ID in storage
+                    localStorage.removeItem('butcherId');
+                    setUser(null);
+                    if (pathname !== '/') {
+                        router.replace('/');
+                    }
+                }
+            } else {
+                // No stored ID
+                setUser(null);
+                if (pathname !== '/') {
+                    router.replace('/');
+                }
+            }
+        } catch (error) {
+            console.error("Auth check failed:", error);
+            setUser(null);
+            if (pathname !== '/') {
+                router.replace('/');
+            }
+        } finally{
+            setLoading(false);
+        }
+    }, [
+        router,
+        pathname
+    ]);
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
+        handleAuth();
+    }, [
+        handleAuth
+    ]);
+    const login = async (username, pass)=>{
+        try {
+            const foundUser = await (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$services$2f$data$3a$bacce9__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__$3c$text$2f$javascript$3e$__["authenticateButcher"])(username, pass);
+            if (foundUser) {
+                localStorage.setItem('butcherId', foundUser.id);
+                setUser(foundUser);
+                router.push('/orders');
+                return true;
+            }
+            return false;
+        } catch (error) {
+            console.error("Login failed:", error);
+            return false;
+        }
+    };
+    const logout = ()=>{
+        localStorage.removeItem('butcherId');
+        setUser(null);
+        router.push('/');
+    };
+    if (loading) {
+        return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+            className: "flex h-screen items-center justify-center",
+            children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                className: "h-16 w-16 animate-spin rounded-full border-4 border-solid border-primary border-t-transparent"
+            }, void 0, false, {
+                fileName: "[project]/src/context/AuthContext.tsx",
+                lineNumber: 100,
+                columnNumber: 9
+            }, this)
+        }, void 0, false, {
+            fileName: "[project]/src/context/AuthContext.tsx",
+            lineNumber: 99,
+            columnNumber: 7
+        }, this);
+    }
+    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(AuthContext.Provider, {
+        value: {
+            isAuthenticated: !!user,
+            user,
+            loading,
+            login,
+            logout
+        },
+        children: children
+    }, void 0, false, {
+        fileName: "[project]/src/context/AuthContext.tsx",
+        lineNumber: 106,
+        columnNumber: 5
+    }, this);
+};
+}}),
+"[project]/src/providers/AppProviders.tsx [app-ssr] (ecmascript)": ((__turbopack_context__) => {
+"use strict";
+
+var { g: global, __dirname } = __turbopack_context__;
+{
+__turbopack_context__.s({
+    "AppProviders": (()=>AppProviders)
+});
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/server/route-modules/app-page/vendored/ssr/react-jsx-dev-runtime.js [app-ssr] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$AuthContext$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/context/AuthContext.tsx [app-ssr] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2d$themes$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next-themes/dist/index.mjs [app-ssr] (ecmascript)");
+'use client';
+;
+;
+;
+function AppProviders({ children }) {
+    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2d$themes$2f$dist$2f$index$2e$mjs__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["ThemeProvider"], {
+        attribute: "class",
+        defaultTheme: "system",
+        enableSystem: true,
+        children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$ssr$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$AuthContext$2e$tsx__$5b$app$2d$ssr$5d$__$28$ecmascript$29$__["AuthProvider"], {
+            children: children
+        }, void 0, false, {
+            fileName: "[project]/src/providers/AppProviders.tsx",
+            lineNumber: 9,
+            columnNumber: 7
+        }, this)
+    }, void 0, false, {
+        fileName: "[project]/src/providers/AppProviders.tsx",
+        lineNumber: 8,
+        columnNumber: 5
+    }, this);
+}
+}}),
+
+};
+
+//# sourceMappingURL=%5Broot-of-the-server%5D__ba4f819f._.js.map

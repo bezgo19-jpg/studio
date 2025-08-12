@@ -1,0 +1,49 @@
+{
+  "node": {
+    "600fad5bbfbf94c2f7bf8906537eba112c063b3595": {
+      "workers": {
+        "app/(pos)/orders/page": {
+          "moduleId": "[project]/.next-internal/server/app/(pos)/orders/page/actions.js { ACTIONS_MODULE0 => \"[project]/src/services/sheetService.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false
+        }
+      },
+      "layer": {
+        "app/(pos)/orders/page": "action-browser"
+      }
+    },
+    "00d57f62e9edccaaec5e07146265653d350d7f7dd5": {
+      "workers": {
+        "app/(pos)/orders/page": {
+          "moduleId": "[project]/.next-internal/server/app/(pos)/orders/page/actions.js { ACTIONS_MODULE0 => \"[project]/src/services/sheetService.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false
+        }
+      },
+      "layer": {
+        "app/(pos)/orders/page": "action-browser"
+      }
+    },
+    "409644f89ad62822a6f6578868597d6310883f8ec9": {
+      "workers": {
+        "app/(pos)/orders/page": {
+          "moduleId": "[project]/.next-internal/server/app/(pos)/orders/page/actions.js { ACTIONS_MODULE0 => \"[project]/src/services/sheetService.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false
+        }
+      },
+      "layer": {
+        "app/(pos)/orders/page": "action-browser"
+      }
+    },
+    "60484f9314d2f256484392cbcb3f4ffc0092276ad9": {
+      "workers": {
+        "app/(pos)/orders/page": {
+          "moduleId": "[project]/.next-internal/server/app/(pos)/orders/page/actions.js { ACTIONS_MODULE0 => \"[project]/src/services/sheetService.ts [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false
+        }
+      },
+      "layer": {
+        "app/(pos)/orders/page": "action-browser"
+      }
+    }
+  },
+  "edge": {}
+}
